@@ -1,0 +1,14 @@
+[package]
+name = "ml-composer"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+wildcard_enum_match_arm = "deny"
+disallowed_methods = "deny"
+disallowed_types = "deny"
