@@ -4,7 +4,7 @@
   "features": { "ghcr.io/devcontainers/features/github-cli:1": {} },
   "remoteUser": "node",
   "forwardPorts": [14000, 14001, 6006],
-  "postCreateCommand": "pnpm install --frozen-lockfile",
+  "postCreateCommand": "bash harness/rust/install-tools.sh \"$HOME/.cargo/bin\" && pnpm install --frozen-lockfile",
   "customizations": {
     "vscode": {
       "extensions": ["biomejs.biome", "rust-lang.rust-analyzer"],

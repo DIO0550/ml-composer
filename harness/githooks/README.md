@@ -11,7 +11,7 @@ git ネイティブのフック置き場。`core.hooksPath` をここへ向け�
 git config --get core.hooksPath   # → harness/githooks
 ```
 
-DevContainer の `postCreateCommand`（`.devcontainer/devcontainer.json`）にも同じ設定が残っている。`pnpm install` より前に配線されるため消していないが、配線の担当は `prepare`。
+Dev Container の作成時は Rust の検査ツールを導入し、続けて `pnpm install --frozen-lockfile` でフックを設定する。
 
 **手で 1 度実行する形をやめたのは、実行し忘れた環境が実際に穴になっていたため。** リモート実行環境（Claude Code on the web など）は毎回クローンからやり直すうえ DevContainer の `postCreateCommand` も走らず、Claude Code のフックが読まれない環境とも重なっていたため、**2 層が同時に抜けて CI だけが残る**状態になっていた。
 
@@ -33,6 +33,7 @@ DevContainer の `postCreateCommand`（`.devcontainer/devcontainer.json`）に�
 
 | スクリプト | 呼ばれ方 | 内容 |
 | --- | --- | --- |
+| [check-rust.sh](check-rust.sh) | pre-push と Rust CI | [依存検査](../README.md#rust-の依存パッケージを更新するとき) が通ったら整形、Clippy、テストを検査する |
 | `set-hooks-path.sh` | `package.json` の `prepare`（`pnpm install`） | `core.hooksPath` をここへ向ける。git のない環境や git リポジトリ外では黙って飛ばす |
 | `lib/check-tally.sh` | `pre-push` が source する | 検査が落ちても止めずに最後まで走らせ、通過・失敗・飛ばしを数えて最後の行に結果を出す（下の「結果の読み方」） |
 | `lib/check-tally-cases.sh` | `pre-push` / `frontend.yml` の `rules-check` | `lib/check-tally.sh` の判定表。実物の検査の代わりにスタブを流し、終了コードと最後の行を確認する。加えて `.claude/hooks/lib/cases-report-cases.sh` の最後の文が `exit "$cases_failed"` であることと、本物のルートで判定表の最後の文を確かめる呼び出しを持つことを確認する |

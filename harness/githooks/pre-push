@@ -34,7 +34,7 @@ run_check "oxlint の設定の判定表" bash .github/scripts/oxlint-config-case
 run_check "Biome のプラグインの判定表" bash .github/scripts/biome-plugin-cases.sh
 resume_checks
 
-run_check "Rust の整形・Clippy・テスト" bash harness/githooks/check-rust.sh
+run_check "Rust の依存検査・整形・Clippy・テスト" bash harness/githooks/check-rust.sh
 run_check "テスト規約" bash .claude/hooks/lib/test-rules-scan.sh src
 
 # 疎通の見方を .github/scripts/lib/detector-precondition.sh と揃える。`command -v python3`

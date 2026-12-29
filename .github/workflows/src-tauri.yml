@@ -52,5 +52,10 @@ jobs:
           rustup toolchain install stable --profile minimal --component clippy,rustfmt
           rustup default stable
 
-      - name: Rust checks
+      - name: Install cargo-audit and cargo-deny
+        run: |
+          bash harness/rust/install-tools.sh "$RUNNER_TEMP/rust-tools"
+          echo "$RUNNER_TEMP/rust-tools" >> "$GITHUB_PATH"
+
+      - name: Rust dependency checks / fmt / clippy / test
         run: bash harness/githooks/check-rust.sh

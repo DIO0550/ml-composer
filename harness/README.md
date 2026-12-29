@@ -4,12 +4,15 @@
 
 ## セットアップ
 
-Dev Container または Node.js 24、Corepack、Rust stable、Git、Bash、Python 3、jq を用意します。GitHub CLI と OpenSSL は Issue 操作の回帰テストに使います。依存関係はロックファイルで固定し、pnpm は package.json の指定を使います。
+Dev Container または Node.js 24、Corepack、Rust stable（1.100 以上）、Git、Bash、Python 3.11 以上、jq を用意します。GitHub CLI と OpenSSL は Issue 操作の回帰テストに使います。依存関係はロックファイルで固定し、pnpm は package.json の指定を使います。
 
 ```bash
 corepack enable
 pnpm install --frozen-lockfile
 rustup component add clippy rustfmt
+# Dev Container では作成時に両ツールを導入済み。手元で直接実行する場合のみ以下を実行
+cargo install --locked cargo-audit --version 0.23.0
+cargo install --locked cargo-deny --version 0.22.3
 pnpm check
 pnpm exec playwright install chromium
 pnpm test:e2e
@@ -30,12 +33,24 @@ pnpm test:e2e
 | --- | --- | --- |
 | HTML の相互リンク、目次からの到達、画面 ID、Action の参照 | `pnpm check:spec` | frontend |
 | TypeScript の依存方向、分岐、テスト規約、整形、型、Vitest | `pnpm check` | frontend でカバレッジを集計して PR へコメント |
-| Rust の整形、Clippy、テスト | `pnpm check:rust` | src-tauri |
+| Rust の依存検査、整形、Clippy、テスト | `pnpm check:rust` | src-tauri |
 | サンドボックス設定の 5 GB と 6 GB の表示 | `pnpm test:e2e` | frontend で Chromium を起動 |
 | エージェント評価の回帰テスト | `python3 -m unittest discover -s harness/evals` | frontend |
 | 画面の比較ツール | `node --test .github/scripts/*-browser-cases.mjs` | frontend でサンプルを比較 |
 
 `pnpm check` は [pre-push](githooks/pre-push) と同じ入口です。末尾のスキップ数も確認してください。CI は別途、差分検査、フックの判定表、ブラウザ検査を実行します。CI Trace は実行時間を記録します。通常の CI は学習データ、GPU、モデルの取得や API キーを必要としません。
+
+## Rust の依存パッケージを更新するとき
+
+リポジトリ内で Cargo を実行してください。[Cargo の設定](../.cargo/config.toml) により、新規解決時は公開から 7 日未満のバージョンを候補から外します。直接依存と間接依存の両方が対象です。
+
+更新後は `pnpm check:rust` を実行します。push 前と [Rust CI](../.github/workflows/src-tauri.yml) でも同じ検査をビルド前に行います。
+
+1. [ロックファイルの検査](rust/cooldown.py) は既存の Cargo.lock も対象にします。crates.io のインデックスにある公開日時から UTC で 168 時間以上が経過し、チェックサムが一致することを確認します。ローカルのパス依存には公開日時がないため対象外です。公開日時を取得できない場合やチェックサムが一致しない場合は失敗します。
+2. `cargo audit` は RustSec の既知の脆弱性と公開取り下げを検査します。
+3. `cargo deny` は [許可ライセンス・バージョン指定・取得元](../src-tauri/deny.toml) を検査します。外部依存は crates.io のみ許可し、ワイルドカード指定を拒否します。異なるバージョンの重複は警告です。
+
+検査には RustSec と crates.io への接続が必要です。通信エラーが出た場合は接続を確認し、同じコマンドを再実行してください。CI と Linux Dev Container では [導入スクリプト](rust/install-tools.sh) が各ツールの公式配布物を固定バージョンで取得し、SHA-256 を照合してから配置します。
 
 ## 外部への公開と自動マージ
 
