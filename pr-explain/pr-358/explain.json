@@ -1,0 +1,1203 @@
+{
+  "version": 1,
+  "pr": 358,
+  "issue": 214,
+  "sha": "2712c1105eb38d370d2df3130f0e91a2aa949de7290f3613a31f8327af2b6eb9",
+  "overview": {
+    "title": "ホームで表データと音声の用途を選べるようにする",
+    "lead": "「音声」を2回押しても、用途が変わるのは最初の1回だけです。操作見本では、選択印と通知件数を並べて確かめられます。",
+    "before": [
+      {
+        "text": "画面見本の段階では、選んだ用途が親に何回届くかを調べられませんでした。"
+      }
+    ],
+    "after": [
+      {
+        "text": "親が渡した用途だけに選択印が付きます。",
+        "message": "show"
+      },
+      {
+        "text": "未選択の用途へ切り替えると、親に新しい値が1件届きます。",
+        "message": "notify"
+      },
+      {
+        "text": "同じ用途を押しても件数は増えません。",
+        "message": "again"
+      }
+    ],
+    "highlights": [
+      {
+        "title": "ホームと機能の境界",
+        "text": "ホームは表示先です。学習対象を決める操作をプロジェクト作成機能にまとめ、保存処理との接続は別の作業に分けました。",
+        "go": {
+          "kind": "feature",
+          "id": "purpose"
+        }
+      },
+      {
+        "title": "音声を選ぶと何が起きるか",
+        "text": "親へ値を送る経路と、親から選択値が戻る経路を追ってください。",
+        "go": {
+          "kind": "flow",
+          "id": "switch"
+        }
+      },
+      {
+        "title": "同じ用途をもう一度押す",
+        "text": "2回目のクリックでも親に通知してしまう変更を、どこで検出できるでしょうか。",
+        "go": {
+          "kind": "flow",
+          "id": "repeat"
+        }
+      }
+    ]
+  },
+  "features": [
+    {
+      "id": "purpose",
+      "label": "プロジェクトの用途選択",
+      "role": "新しいプロジェクトで扱うデータの種類を一つ決めます。",
+      "review": [
+        "音声を続けて押したとき、通知は合計1件にとどまるか。",
+        "キー操作時の外枠と選択印を別々に判別できるか。"
+      ]
+    }
+  ],
+  "layerRoles": [
+    {
+      "layer": "features / project-creation",
+      "role": "作成時の選択欄、操作見本、表示と通知のテストをまとめます。"
+    },
+    {
+      "layer": "types",
+      "role": "定義した値から選択可能な型を取り出します。"
+    }
+  ],
+  "concepts": [
+    {
+      "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "name": "用途の選択欄",
+      "role": "親から受け取った値を選択印に反映し、操作で変わった用途を返します。",
+      "feature": "purpose",
+      "icon": "widget"
+    },
+    {
+      "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+      "name": "操作見本の親",
+      "role": "選択値と通知件数を一緒に更新し、利用者が結果を読めるようにします。",
+      "feature": "purpose",
+      "icon": "store"
+    },
+    {
+      "path": "src/features/project-creation/components/project-purpose-selector/project-purpose-selector.css",
+      "name": "選択印と配置",
+      "role": "候補を並べ、選択は青、キー操作の位置は外枠で示します。",
+      "feature": "purpose",
+      "icon": "widget"
+    },
+    {
+      "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+      "name": "操作のテスト",
+      "role": "受け取った値を順に記録し、余分な通知も検出します。",
+      "feature": "purpose",
+      "icon": "scan"
+    },
+    {
+      "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts",
+      "name": "用途の型のテスト",
+      "role": "表示と通知の両方で同じ2種類だけを使うと確かめます。",
+      "feature": "purpose",
+      "icon": "scan"
+    }
+  ],
+  "actors": [
+    {
+      "id": "person",
+      "label": "利用者",
+      "role": "作成するプロジェクトで扱うデータを選びます。"
+    }
+  ],
+  "messages": [
+    {
+      "from": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+      "to": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "id": "show",
+      "name": "選択値を渡す",
+      "code": "<ProjectPurposeSelector selected={selected} onChange={onChange} />",
+      "kind": "cmd",
+      "via": "state",
+      "status": "added"
+    },
+    {
+      "from": "person",
+      "to": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "id": "click",
+      "name": "音声の文字を押す",
+      "code": "userEvent.click(screen.getByText(\"音声\"))",
+      "kind": "evt",
+      "via": "call",
+      "status": "added"
+    },
+    {
+      "from": "person",
+      "to": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "id": "right",
+      "name": "右矢印で音声に移る",
+      "code": "user.keyboard(\"{ArrowRight}\")",
+      "kind": "evt",
+      "via": "call",
+      "status": "added"
+    },
+    {
+      "from": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "to": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+      "id": "notify",
+      "name": "新しい用途を一度返す",
+      "code": "onChange(purpose)",
+      "kind": "evt",
+      "via": "call",
+      "status": "added"
+    },
+    {
+      "from": "person",
+      "to": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "id": "again",
+      "name": "選択中の音声を押す",
+      "code": "userEvent.click(screen.getByText(\"音声\"))",
+      "kind": "evt",
+      "via": "call",
+      "status": "added"
+    }
+  ],
+  "flows": [
+    {
+      "id": "switch",
+      "label": "文字を押して音声を選ぶ",
+      "gist": "チェックの表示は親から、変更の通知は選択欄から届きます。",
+      "beforeSteps": [],
+      "steps": [
+        "show",
+        "click",
+        "notify",
+        "show"
+      ],
+      "stepChanges": [
+        {
+          "status": "added",
+          "afterStep": 1,
+          "afterText": "親が表データを指定します。通知は0件です。"
+        },
+        {
+          "status": "added",
+          "afterStep": 2,
+          "afterText": "文字を囲むラベルがラジオボタンに操作を伝えます。"
+        },
+        {
+          "status": "added",
+          "afterStep": 3,
+          "afterText": "選択欄が音声を返し、親が選択値を音声に、通知件数を1件に更新します。"
+        },
+        {
+          "status": "added",
+          "afterStep": 4,
+          "afterText": "親が音声を渡し直すと、音声だけに選択印が付きます。"
+        }
+      ]
+    },
+    {
+      "id": "keys",
+      "label": "右矢印で切り替える",
+      "gist": "同じグループの候補をキーボードで移動できます。",
+      "beforeSteps": [],
+      "steps": [
+        "show",
+        "right",
+        "notify",
+        "show"
+      ],
+      "stepChanges": [
+        {
+          "status": "added",
+          "afterStep": 1,
+          "afterText": "親が表データを指定します。通知は0件です。"
+        },
+        {
+          "status": "added",
+          "afterStep": 2,
+          "afterText": "表データにフォーカスして右矢印を押すと、音声に移ります。"
+        },
+        {
+          "status": "added",
+          "afterStep": 3,
+          "afterText": "選択欄が音声を返し、親が選択値を音声に、通知件数を1件に更新します。"
+        },
+        {
+          "status": "added",
+          "afterStep": 4,
+          "afterText": "親が音声を渡し直すと、音声だけに選択印が付きます。"
+        }
+      ]
+    },
+    {
+      "id": "repeat",
+      "label": "音声をもう一度押す",
+      "gist": "変更がないので、親への通知とその後の再表示は発生しません。",
+      "beforeSteps": [],
+      "steps": [
+        "show",
+        "again"
+      ],
+      "stepChanges": [
+        {
+          "status": "added",
+          "afterStep": 1,
+          "afterText": "音声に切り替えた直後を考えます。通知はすでに1件です。"
+        },
+        {
+          "status": "added",
+          "afterStep": 2,
+          "afterText": "選択済みの音声を押します。選択は音声のまま、追加の通知は0件です。"
+        }
+      ]
+    }
+  ],
+  "calls": {
+    "gist": "操作見本で選択と件数を管理する",
+    "text": "親の役割は操作見本が担います。用途の選択欄は通知件数を知る必要がなく、実際の作成処理を接続するときも同じ受け渡しを使えます。",
+    "boxes": [
+      {
+        "id": "parent",
+        "name": "SelectionExample",
+        "module": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+        "role": "親として選択欄と通知結果を表示する",
+        "status": "added",
+        "now": "親として選択欄と通知結果を表示する"
+      },
+      {
+        "id": "reduce",
+        "name": "useReducer",
+        "module": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+        "role": "通知を受けたら新しい用途と件数をまとめて更新する",
+        "status": "added",
+        "now": "通知を受けたら新しい用途と件数をまとめて更新する"
+      },
+      {
+        "id": "radio",
+        "name": "ProjectPurposeSelector",
+        "module": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+        "role": "二つの候補を描き、変更を親に伝える",
+        "status": "added",
+        "now": "二つの候補を描き、変更を親に伝える"
+      }
+    ],
+    "edges": [
+      {
+        "from": "parent",
+        "to": "reduce",
+        "id": "init",
+        "code": "useReducer(…, { selected: ProjectPurposes.Tabular, count: 0 })",
+        "status": "added",
+        "now": "表データ、0件で始める"
+      },
+      {
+        "from": "parent",
+        "to": "radio",
+        "id": "render",
+        "code": "<ProjectPurposeSelector selected={selected} onChange={onChange} />",
+        "status": "added",
+        "now": "親の選択値を表示する"
+      },
+      {
+        "from": "radio",
+        "to": "reduce",
+        "id": "send",
+        "code": "onChange(purpose)",
+        "status": "added",
+        "now": "選択が変わったときだけ状態更新を依頼する"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "327498996d76746a49796274b75653678f57fd526294ece40b68bc0fd539a194",
+      "phase": "prep",
+      "role": "表示と通知の条件を先に決める",
+      "why": "表示だけを見ると、音声を選んでも親に値が届かない不具合を見逃します。仮の表示で操作の4件が失敗することを確認しました。",
+      "review": [
+        "値と回数を同時に検証しているか。"
+      ],
+      "notes": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "start": 6,
+          "end": 20,
+          "text": "親の代わりに受けた用途を配列に残します。"
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts",
+          "start": 5,
+          "end": 13,
+          "text": "選択値と通知の引数を同じ型に限定します。"
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "start": 6,
+          "end": 12,
+          "text": "二つの値から選択できる用途を定義します。"
+        }
+      ],
+      "featureRanges": [
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "start": 6,
+          "end": 20,
+          "text": "親の代わりに受けた用途を配列に残します。"
+        },
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts",
+          "start": 5,
+          "end": 13,
+          "text": "選択値と通知の引数を同じ型に限定します。"
+        },
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "start": 6,
+          "end": 12,
+          "text": "二つの値から選択できる用途を定義します。"
+        }
+      ],
+      "flows": [
+        "switch"
+      ]
+    },
+    {
+      "sha": "095963dd35c7430b9fcea2eb2c3a75d5daeec7f9704267941a98e9c70a42a56a",
+      "phase": "core",
+      "role": "選択欄と通知を観察できる見本を作る",
+      "why": "二つの独立したボタンを使うと、選択の排他制御と矢印キーでの移動を個別に実装する必要があります。標準のラジオボタンに同じグループ名を渡しました。",
+      "review": [
+        "親が選択値を更新すると表示が追従するか。"
+      ],
+      "notes": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "start": 46,
+          "end": 55,
+          "text": "表示名を押しても同じ入力欄を操作できます。"
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+          "start": 18,
+          "end": 28,
+          "text": "受け取った用途と件数を同時に更新します。"
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/project-purpose-selector.css",
+          "start": 18,
+          "end": 22,
+          "text": "横幅に合わせて列数を変えます。"
+        }
+      ],
+      "featureRanges": [
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "start": 46,
+          "end": 55,
+          "text": "表示名を押しても同じ入力欄を操作できます。"
+        },
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+          "start": 18,
+          "end": 28,
+          "text": "受け取った用途と件数を同時に更新します。"
+        },
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/project-purpose-selector.css",
+          "start": 18,
+          "end": 22,
+          "text": "横幅に合わせて列数を変えます。"
+        }
+      ],
+      "flows": [
+        "switch",
+        "keys"
+      ]
+    },
+    {
+      "sha": "a98e4d91fc4c863b7a67bb6fc6deb22d9dc33b51086b654b7f14b0d2a9ea5b7d",
+      "phase": "hard",
+      "role": "候補を明示した理由を残す",
+      "why": "公開した定数をそのまま列挙すると、操作見本で追加された情報が候補に混じりました。表示する二つのタイルだけを配列にした経緯を記録しました。",
+      "review": [
+        "候補の並びと表示内容に変更がないか。"
+      ],
+      "notes": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "start": 14,
+          "end": 14,
+          "text": "列挙に戻すと何が混入するかを定義のそばに記載しています。"
+        }
+      ],
+      "featureRanges": [
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "start": 14,
+          "end": 14,
+          "text": "列挙に戻すと何が混入するかを定義のそばに記載しています。"
+        }
+      ],
+      "flows": [
+        "switch"
+      ]
+    },
+    {
+      "sha": "b83b87044b44578408e5be899f9740fb48a3b43770a4f5446e2a76b48d27ee4f",
+      "phase": "revise",
+      "role": "文字と矢印キーの操作を独立して確かめる",
+      "why": "ラジオボタンを直接探すテストだけでは、表示名の欠落を検知できません。グループ名が失われた場合に違いが出るよう、逆方向からの移動も検証します。",
+      "review": [
+        "文字やグループ名を外すとそれぞれの検査が失敗するか。"
+      ],
+      "notes": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "start": 59,
+          "end": 65,
+          "text": "表示された文字そのものを押します。"
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "start": 71,
+          "end": 75,
+          "text": "逆方向から入って選択中の候補に着地し、右へ移ります。"
+        }
+      ],
+      "featureRanges": [
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "start": 59,
+          "end": 65,
+          "text": "表示された文字そのものを押します。"
+        },
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "start": 71,
+          "end": 75,
+          "text": "逆方向から入って選択中の候補に着地し、右へ移ります。"
+        }
+      ],
+      "flows": [
+        "switch",
+        "keys"
+      ]
+    },
+    {
+      "sha": "2712c1105eb38d370d2df3130f0e91a2aa949de7290f3613a31f8327af2b6eb9",
+      "phase": "fin",
+      "role": "再クリックで通知を増やさない条件を加える",
+      "why": "最初の切り替えだけでは、クリックのたびに通知する変更を検出できません。実際にその変更を試すと、このテストだけが失敗しました。",
+      "review": [
+        "すでに音声が選ばれた状態で、通知が空のままか。"
+      ],
+      "notes": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "start": 78,
+          "end": 84,
+          "text": "初期値を音声にして、再クリックの効果だけを取り出します。"
+        }
+      ],
+      "featureRanges": [
+        {
+          "feature": "purpose",
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "start": 78,
+          "end": 84,
+          "text": "初期値を音声にして、再クリックの効果だけを取り出します。"
+        }
+      ],
+      "flows": [
+        "repeat"
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "selection",
+      "label": "選択印と通知",
+      "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx"
+    },
+    {
+      "id": "types",
+      "label": "選択できる用途",
+      "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts"
+    }
+  ],
+  "tests": [
+    {
+      "id": "initial",
+      "suite": "selection",
+      "name": "表データを指定すると表データだけが選択される",
+      "techniques": [
+        "state"
+      ],
+      "why": "候補の混入と複数選択を同時に検出します。",
+      "given": "親が表データを指定。",
+      "when": "選択欄を表示する。",
+      "then": "候補は2件で表データだけが選択される。",
+      "commit": "327498996d76746a49796274b75653678f57fd526294ece40b68bc0fd539a194",
+      "excerpt": {
+        "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "start": 28,
+        "end": 33,
+        "text": "test(\"表データを指定すると表データだけが選択される\", () => {\n  setup(\"表データ\");\n\n  expectOnlySelected(\"表データ\");\n  expect(screen.getAllByRole(\"radio\")).toHaveLength(2);\n});"
+      },
+      "targets": [
+        "src/features/project-creation/components/project-purpose-selector/index.tsx"
+      ],
+      "covers": [
+        "show"
+      ]
+    },
+    {
+      "id": "update",
+      "suite": "selection",
+      "name": "親が選択を音声に変えると音声だけが選択される",
+      "techniques": [
+        "state"
+      ],
+      "why": "初期値を部品が持ち続けると、親と表示が食い違います。",
+      "given": "表データが選択済み。",
+      "when": "親から音声を渡し直す。",
+      "then": "音声だけが選択される。",
+      "commit": "327498996d76746a49796274b75653678f57fd526294ece40b68bc0fd539a194",
+      "excerpt": {
+        "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "start": 35,
+        "end": 41,
+        "text": "test(\"親が選択を音声に変えると音声だけが選択される\", () => {\n  const { update } = setup(\"表データ\");\n\n  update(\"音声\");\n\n  expectOnlySelected(\"音声\");\n});"
+      },
+      "targets": [
+        "src/features/project-creation/components/project-purpose-selector/index.tsx"
+      ],
+      "covers": [
+        "show"
+      ]
+    },
+    {
+      "id": "toaudio",
+      "suite": "selection",
+      "name": "表データから音声を選ぶと音声だけが一度通知される",
+      "techniques": [
+        "state"
+      ],
+      "why": "誤った値や複数回の通知を検出します。",
+      "given": "表データが選択済み。",
+      "when": "音声のラジオボタンを押す。",
+      "then": "音声だけを1件受け取る。",
+      "commit": "327498996d76746a49796274b75653678f57fd526294ece40b68bc0fd539a194",
+      "excerpt": {
+        "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "start": 43,
+        "end": 49,
+        "text": "test(\"表データから音声を選ぶと音声だけが一度通知される\", async () => {\n  const { select, received } = setup(\"表データ\");\n\n  await select(\"音声\");\n\n  expect(received).toEqual([\"音声\"]);\n});"
+      },
+      "targets": [
+        "src/features/project-creation/components/project-purpose-selector/index.tsx"
+      ],
+      "covers": [
+        "notify"
+      ],
+      "values": {
+        "columns": [
+          "最初の選択",
+          "受け取った値",
+          "追加件数"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "表データ",
+              "音声",
+              "1件"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "totable",
+      "suite": "selection",
+      "name": "音声から表データを選ぶと表データだけが一度通知される",
+      "techniques": [
+        "state"
+      ],
+      "why": "常に音声を返す実装は逆方向の操作で見分けられます。",
+      "given": "音声が選択済み。",
+      "when": "表データのラジオボタンを押す。",
+      "then": "表データだけを1件受け取る。",
+      "commit": "327498996d76746a49796274b75653678f57fd526294ece40b68bc0fd539a194",
+      "excerpt": {
+        "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "start": 51,
+        "end": 57,
+        "text": "test(\"音声から表データを選ぶと表データだけが一度通知される\", async () => {\n  const { select, received } = setup(\"音声\");\n\n  await select(\"表データ\");\n\n  expect(received).toEqual([\"表データ\"]);\n});"
+      },
+      "targets": [
+        "src/features/project-creation/components/project-purpose-selector/index.tsx"
+      ],
+      "covers": [
+        "notify"
+      ],
+      "values": {
+        "columns": [
+          "最初の選択",
+          "受け取った値",
+          "追加件数"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "音声",
+              "表データ",
+              "1件"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "label",
+      "suite": "selection",
+      "name": "音声の文字をクリックすると音声だけが一度通知される",
+      "techniques": [
+        "regression"
+      ],
+      "why": "表示文字とラジオボタンが切り離されると文字を押せなくなります。",
+      "given": "表データが選択済み。",
+      "when": "音声の文字を押す。",
+      "then": "音声だけを1件受け取る。",
+      "commit": "b83b87044b44578408e5be899f9740fb48a3b43770a4f5446e2a76b48d27ee4f",
+      "excerpt": {
+        "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "start": 59,
+        "end": 65,
+        "text": "test(\"音声の文字をクリックすると音声だけが一度通知される\", async () => {\n  const { received } = setup(\"表データ\");\n\n  await userEvent.click(screen.getByText(\"音声\"));\n\n  expect(received).toEqual([\"音声\"]);\n});"
+      },
+      "targets": [
+        "src/features/project-creation/components/project-purpose-selector/index.tsx"
+      ],
+      "covers": [
+        "click",
+        "notify"
+      ],
+      "values": {
+        "columns": [
+          "最初の選択",
+          "受け取った値",
+          "追加件数"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "表データ",
+              "音声",
+              "1件"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "key",
+      "suite": "selection",
+      "name": "表データから右矢印キーで音声へ移ると音声だけが一度通知される",
+      "techniques": [
+        "regression",
+        "state"
+      ],
+      "why": "グループ指定が消えると逆方向から末尾の候補に入ってしまいます。",
+      "given": "表データが選択済み。",
+      "when": "Shift＋Tab で入り、右矢印を押す。",
+      "then": "音声だけを1件受け取る。",
+      "commit": "b83b87044b44578408e5be899f9740fb48a3b43770a4f5446e2a76b48d27ee4f",
+      "excerpt": {
+        "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "start": 67,
+        "end": 76,
+        "text": "test(\"表データから右矢印キーで音声へ移ると音声だけが一度通知される\", async () => {\n  const { received } = setup(\"表データ\");\n  const user = userEvent.setup();\n\n  // 逆方向から入ると、グループが外れた場合は選択中の表データでなく末尾の音声にフォーカスする。\n  await user.tab({ shift: true });\n  await user.keyboard(\"{ArrowRight}\");\n\n  expect(received).toEqual([\"音声\"]);\n});"
+      },
+      "targets": [
+        "src/features/project-creation/components/project-purpose-selector/index.tsx"
+      ],
+      "covers": [
+        "right",
+        "notify"
+      ],
+      "values": {
+        "columns": [
+          "最初の選択",
+          "受け取った値",
+          "追加件数"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "表データ",
+              "音声",
+              "1件"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "again",
+      "suite": "selection",
+      "name": "選択済みの音声の文字を再クリックしても用途は通知されない",
+      "techniques": [
+        "idempotence",
+        "regression"
+      ],
+      "why": "選択が変わらないのに件数だけが増える不具合を検出します。",
+      "given": "音声が選択済み。",
+      "when": "音声の文字を押す。",
+      "then": "新しい通知は0件。",
+      "commit": "2712c1105eb38d370d2df3130f0e91a2aa949de7290f3613a31f8327af2b6eb9",
+      "excerpt": {
+        "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "start": 78,
+        "end": 84,
+        "text": "test(\"選択済みの音声の文字を再クリックしても用途は通知されない\", async () => {\n  const { received } = setup(\"音声\");\n\n  await userEvent.click(screen.getByText(\"音声\"));\n\n  expect(received).toEqual([]);\n});"
+      },
+      "targets": [
+        "src/features/project-creation/components/project-purpose-selector/index.tsx"
+      ],
+      "covers": [
+        "again"
+      ],
+      "values": {
+        "columns": [
+          "最初の選択",
+          "受け取った値",
+          "追加件数"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "音声",
+              "なし",
+              "0件"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "type",
+      "suite": "types",
+      "name": "選択値と通知する用途は表データか音声に限られる",
+      "techniques": [
+        "type"
+      ],
+      "why": "片方だけに別の用途を渡せると、親と表示の約束が崩れます。",
+      "given": "部品の引数の型を取り出す。",
+      "when": "用途の型と選択値、通知の引数を比較する。",
+      "then": "いずれも表データか音声に限られる。",
+      "commit": "327498996d76746a49796274b75653678f57fd526294ece40b68bc0fd539a194",
+      "excerpt": {
+        "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts",
+        "start": 5,
+        "end": 13,
+        "text": "test(\"選択値と通知する用途は表データか音声に限られる\", () => {\n  type Props = ComponentProps<typeof ProjectPurposeSelector>;\n\n  expectTypeOf<ProjectPurpose>().toEqualTypeOf<\"表データ\" | \"音声\">();\n  expectTypeOf<Props[\"selected\"]>().toEqualTypeOf<ProjectPurpose>();\n  expectTypeOf<Props[\"onChange\"]>().toEqualTypeOf<\n    (purpose: ProjectPurpose) => void\n  >();\n});"
+      },
+      "targets": [
+        "src/features/project-creation/components/project-purpose-selector/index.tsx"
+      ],
+      "covers": []
+    }
+  ],
+  "impact": {
+    "title": "用途を選んで、変更の回数を確かめる",
+    "lead": "操作見本では表データが最初に選ばれています。もう一方の候補へ移ると音声に切り替わり、下の通知欄に結果が出ます。",
+    "changed": {
+      "before": [
+        {
+          "text": "画面見本だけでは、用途を切り替えた回数を確かめられませんでした。"
+        }
+      ],
+      "after": [
+        {
+          "text": "文字を押すか、矢印キーで候補を選べます。"
+        },
+        {
+          "text": "選択が変わったときだけ、通知が1件増えます。",
+          "message": "notify"
+        }
+      ],
+      "relatedIssues": [
+        {
+          "issue": 214,
+          "text": "ホームの用途選択と操作の確認を扱います。"
+        },
+        {
+          "issue": 27,
+          "text": "実際のプロジェクト作成と保存先の確認を扱います。"
+        }
+      ],
+      "primers": [
+        "parenting"
+      ]
+    },
+    "tables": [
+      {
+        "label": "同じ操作でも、最初の選択で結果が変わる",
+        "gist": "行は操作前の選択、列は押す文字です。",
+        "rowHeads": [
+          {
+            "id": "a",
+            "label": "表データを選択中"
+          },
+          {
+            "id": "b",
+            "label": "音声を選択中"
+          }
+        ],
+        "columnHeads": [
+          {
+            "id": "x",
+            "label": "表データを押す"
+          },
+          {
+            "id": "y",
+            "label": "音声を押す"
+          }
+        ],
+        "outcomes": [
+          {
+            "rowHead": "a",
+            "columnHead": "x",
+            "result": "表データのまま。通知は増えない。",
+            "tests": [],
+            "was": "操作見本なし"
+          },
+          {
+            "rowHead": "a",
+            "columnHead": "y",
+            "result": "音声に切り替わり、通知が1件増える。",
+            "tests": [
+              "toaudio",
+              "label"
+            ],
+            "was": "操作見本なし"
+          },
+          {
+            "rowHead": "b",
+            "columnHead": "x",
+            "result": "表データに切り替わり、通知が1件増える。",
+            "tests": [
+              "totable"
+            ],
+            "was": "操作見本なし"
+          },
+          {
+            "rowHead": "b",
+            "columnHead": "y",
+            "result": "音声のまま。通知は増えない。",
+            "tests": [
+              "again"
+            ],
+            "was": "操作見本なし"
+          }
+        ]
+      }
+    ],
+    "added": [
+      {
+        "label": "キーボードだけで切り替える",
+        "before": [],
+        "after": [
+          {
+            "text": "表データに移動して右矢印を押すと、音声を選べます。",
+            "message": "notify"
+          }
+        ],
+        "tests": [
+          "key"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "text": "選ぶだけではプロジェクトの保存や学習は始まりません。"
+      }
+    ]
+  },
+  "primers": [
+    {
+      "id": "radio",
+      "kind": "language",
+      "category": "HTML",
+      "label": "ラジオボタンとラベル",
+      "gist": "同じ名前のラジオボタンをまとめると、一つを選ぶときに他の選択が外れます。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "丸い印が小さくても、入力欄と表示文字を一緒に `label` で包めば、文字を押して選べます。二つの入力欄には `useId()` で用意した共通の名前を付けます。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+            "start": 46,
+            "end": 56,
+            "text": "        {PurposeTiles.map(({ purpose, iconPath, description }) => (\n          <label key={purpose}>\n            <input\n              aria-label={purpose}\n              aria-describedby={`${name}-${purpose}`}\n              type=\"radio\"\n              name={name}\n              value={purpose}\n              checked={selected === purpose}\n              onChange={() => onChange(purpose)}\n            />"
+          }
+        },
+        {
+          "kind": "memo",
+          "text": "ラジオボタンを選び直しても値が変わらなければ変更の通知はありません。クリックそのものを数えると結果が変わります。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "lineRange": {
+            "start": 46,
+            "end": 56
+          },
+          "text": "同じ名前と候補ごとに異なる値を渡す箇所です。",
+          "shas": [
+            "095963dd35c7430b9fcea2eb2c3a75d5daeec7f9704267941a98e9c70a42a56a"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reduce",
+      "kind": "language",
+      "category": "React",
+      "label": "選択値と件数の更新",
+      "gist": "状態を更新する関数に現在の状態と新しい用途を渡し、次の状態を組み立てます。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "最初の状態は表データと0件です。通知で音声が渡されると、前の件数に1を加え、音声と1件を一緒に返します。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+            "start": 16,
+            "end": 25,
+            "text": "type Selection = Readonly<{ selected: ProjectPurpose; count: number }>;\n\nfunction SelectionExample(): ReactElement {\n  const [{ selected, count }, onChange] = useReducer(\n    ({ count }: Selection, selected: ProjectPurpose): Selection => ({\n      selected,\n      count: count + 1,\n    }),\n    { selected: ProjectPurposes.Tabular, count: 0 },\n  );"
+          }
+        },
+        {
+          "kind": "memo",
+          "text": "同じ値を自動で除外する処理はここにはありません。余分な通知も数に現れるので、二重通知を発見できます。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+          "lineRange": {
+            "start": 16,
+            "end": 25
+          },
+          "text": "最初の状態と次の状態を見比べられます。",
+          "shas": [
+            "095963dd35c7430b9fcea2eb2c3a75d5daeec7f9704267941a98e9c70a42a56a"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parenting",
+      "kind": "codebase",
+      "category": "プロジェクト作成",
+      "label": "親と選択欄の分担",
+      "gist": "親が選択値を管理し、選択欄はその値を表示して、変更を親に返します。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "親は選択欄を画面に置く側です。ここでは操作見本が親になります。選択値を `selected` で渡し、変更時に呼ぶ[[関数|callback]]を `onChange` で渡します。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+            "start": 26,
+            "end": 38,
+            "text": "  return (\n    <div style={{ width: \"min(520px, 90vw)\" }}>\n      <ProjectPurposeSelector selected={selected} onChange={onChange} />\n      <output\n        style={{\n          display: \"block\",\n          marginTop: 20,\n          color: \"#53647c\",\n          font: \"13px/1.6 system-ui, sans-serif\",\n        }}\n      >\n        変更通知　{count}件{count > 0 ? `　直近の用途　${selected}` : \"\"}\n      </output>"
+          }
+        },
+        {
+          "kind": "memo",
+          "text": "ホームはこの選択欄を置く画面です。何を学習させるかを決める操作は、プロジェクトを作成するときに使うため、その機能にまとめました。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+          "lineRange": {
+            "start": 26,
+            "end": 38
+          },
+          "text": "親からの入力と親に届いた結果を同じ画面で確かめます。",
+          "shas": [
+            "095963dd35c7430b9fcea2eb2c3a75d5daeec7f9704267941a98e9c70a42a56a"
+          ]
+        }
+      ],
+      "tests": [
+        "initial",
+        "update",
+        "again"
+      ],
+      "flows": [
+        "switch",
+        "repeat"
+      ],
+      "status": "added"
+    },
+    {
+      "id": "layout",
+      "kind": "codebase",
+      "category": "表示",
+      "label": "選択中の色とキー操作の外枠",
+      "gist": "どれを選んでいるかと、今どこを操作しているかは別々に表示します。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "選択中の印がある候補は青くなります。キーボードで操作すると外枠が加わります。色の変化だけに頼らず、どの候補を選んでいるかをラジオボタンでも示します。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "src/features/project-creation/components/project-purpose-selector/project-purpose-selector.css",
+            "start": 41,
+            "end": 50,
+            "text": ".project-purpose-selector label:has(:checked) {\n  border-color: #497acb;\n  background: #e9f2ff;\n  color: #174cb7;\n}\n\n.project-purpose-selector label:has(:focus-visible) {\n  outline: 3px solid #b65b08;\n  outline-offset: 2px;\n}"
+          }
+        },
+        {
+          "kind": "memo",
+          "text": "操作見本では幅1280ピクセルで横並び、375ピクセルで縦並びになり、どちらでも外枠を確認しました。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/project-purpose-selector.css",
+          "lineRange": {
+            "start": 41,
+            "end": 50
+          },
+          "text": "選択とキーボードフォーカスの見た目を別々に定義しています。",
+          "shas": [
+            "095963dd35c7430b9fcea2eb2c3a75d5daeec7f9704267941a98e9c70a42a56a"
+          ]
+        }
+      ],
+      "tests": [
+        "key"
+      ],
+      "flows": [
+        "keys"
+      ],
+      "status": "added"
+    }
+  ],
+  "terms": [
+    {
+      "id": "callback",
+      "label": "コールバック関数",
+      "text": "ある出来事が起きたときに呼ぶために、あらかじめ渡しておく関数です。ここでは選び直した用途を親に伝えます。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "twice",
+      "kind": "choice",
+      "title": "音声を続けて押す",
+      "prompt": "初期表示から「音声」の文字を2回押すと、最後の表示はどうなりますか。",
+      "options": [
+        "表データ、通知0件",
+        "音声、通知1件",
+        "音声、通知2件",
+        "表データ、通知2件"
+      ],
+      "answer": 2,
+      "why": "最初の1回で音声に切り替わります。2回目は選択が変わらないため、親に届いた通知は合計1件です。",
+      "go": [
+        {
+          "kind": "flow",
+          "id": "repeat"
+        }
+      ]
+    },
+    {
+      "id": "who",
+      "kind": "yesno",
+      "title": "選択の管理",
+      "prompt": "親が選択値を表データから音声に変えても、利用者が押すまでは表データのままですか。",
+      "holds": false,
+      "why": "選択印は親から受け取った値と各候補を比較して決まります。親が音声を渡し直せば、音声に印が移ります。",
+      "go": [
+        {
+          "kind": "message",
+          "id": "show"
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "kind": "order",
+      "title": "変更通知の順序",
+      "prompt": "表データが選ばれている状態から、親による表示の更新までを順に並べてください。",
+      "items": [
+        "音声の文字を押す",
+        "選択欄から親に音声が届く",
+        "親が選択値と件数を更新する",
+        "親が新しい選択値を選択欄に渡す"
+      ],
+      "why": "親は通知された値で選択と件数を更新し、更新後の値を選択欄へ渡します。",
+      "go": [
+        {
+          "kind": "flow",
+          "id": "switch"
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "kind": "choice",
+      "title": "用途選択の所属",
+      "prompt": "用途選択をプロジェクト作成機能に置いた理由はどれですか。",
+      "options": [
+        "ホームのすべての操作がプロジェクトを作るから",
+        "選んだ時点でファイルを作るから",
+        "操作見本を保存先として使うから",
+        "作成時に学習対象を決める操作だから"
+      ],
+      "answer": 4,
+      "why": "ホームは表示先です。利用者が行う作業を基準に部品を配置し、保存先の確認と実際の作成は別の作業に分けています。",
+      "go": [
+        {
+          "kind": "feature",
+          "id": "purpose"
+        }
+      ]
+    }
+  ]
+}

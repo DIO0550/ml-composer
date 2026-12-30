@@ -1,0 +1,269 @@
+{
+  "version": 2,
+  "pr": 358,
+  "headBranch": "feature/214-project-purpose",
+  "baseBranch": "main",
+  "mergeBase": "9544d0a7e43f41ce71e388bc849f0b755859b862c094f88d91249bf139277d63",
+  "head": "2712c1105eb38d370d2df3130f0e91a2aa949de7290f3613a31f8327af2b6eb9",
+  "groups": [
+    {
+      "label": "types",
+      "files": [
+        {
+          "path": "src/types/ValueOf.ts",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "label": "features / project-creation",
+      "files": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "status": "A",
+          "oldPath": null,
+          "additions": 75,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/project-purpose-selector.css",
+          "status": "A",
+          "oldPath": null,
+          "additions": 75,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "status": "A",
+          "oldPath": null,
+          "additions": 84,
+          "deletions": 0,
+          "changed": true,
+          "target": "src/features/project-creation/components/project-purpose-selector/index.tsx"
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 0,
+          "changed": true,
+          "target": "src/features/project-creation/components/project-purpose-selector/index.tsx"
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+          "status": "A",
+          "oldPath": null,
+          "additions": 46,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "name": "表データから右矢印キーで音声へ移ると音声だけが一度通知される"
+      },
+      {
+        "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "name": "表データから音声を選ぶと音声だけが一度通知される"
+      },
+      {
+        "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "name": "表データを指定すると表データだけが選択される"
+      },
+      {
+        "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "name": "親が選択を音声に変えると音声だけが選択される"
+      },
+      {
+        "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "name": "選択済みの音声の文字を再クリックしても用途は通知されない"
+      },
+      {
+        "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "name": "音声から表データを選ぶと表データだけが一度通知される"
+      },
+      {
+        "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+        "name": "音声の文字をクリックすると音声だけが一度通知される"
+      },
+      {
+        "file": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts",
+        "name": "選択値と通知する用途は表データか音声に限られる"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+      "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "327498996d76746a49796274b75653678f57fd526294ece40b68bc0fd539a194",
+      "merge": false,
+      "date": "2026-12-30T09:53:33+09:00",
+      "subject": "🧪 [Tests]: #214 ホームの用途選択と変更通知の仕様を固定",
+      "body": "- 表データと音声の選択状態、親からの変更、両方向の通知をテストする\n- 選択値と通知引数の型を合わせ、入力欄だけを仮に返す\n\n背景:\nホームの作成処理に先立って選択部分を単独で確認する。\n\n採用理由:\n受信値を配列として検査すると、取り違えと二重通知を識別できる。\n\n代替案:\n選択印だけの検査では通知が欠けても通るため採用しない。\n\n影響とトレードオフ:\n実装前のため選択と通知の4件が失敗する。型テストを含む85件は成功する。\n\n参考:\nDIO0550/ml-composer#214、docs/spec/01-experiments.html#start",
+      "files": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "status": "A",
+          "oldPath": null,
+          "additions": 57,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,57 @@\n+import { render, screen } from \"@testing-library/react\";\n+import { userEvent } from \"@testing-library/user-event\";\n+import { expect, test } from \"vitest\";\n+import { type ProjectPurpose, ProjectPurposeSelector } from \"../index\";\n+\n+function setup(initial: ProjectPurpose) {\n+  const received: ProjectPurpose[] = [];\n+  const selector = (selected: ProjectPurpose) => (\n+    <ProjectPurposeSelector\n+      selected={selected}\n+      onChange={(purpose) => received.push(purpose)}\n+    />\n+  );\n+  const { rerender } = render(selector(initial));\n+  return {\n+    received,\n+    select: (name: ProjectPurpose) =>\n+      userEvent.click(screen.getByRole(\"radio\", { name })),\n+    update: (selected: ProjectPurpose) => rerender(selector(selected)),\n+  };\n+}\n+\n+function expectOnlySelected(name: ProjectPurpose) {\n+  const selected = screen.getByRole(\"radio\", { name });\n+  expect(screen.getAllByRole(\"radio\", { checked: true })).toEqual([selected]);\n+}\n+\n+test(\"表データを指定すると表データだけが選択される\", () => {\n+  setup(\"表データ\");\n+\n+  expectOnlySelected(\"表データ\");\n+  expect(screen.getAllByRole(\"radio\")).toHaveLength(2);\n+});\n+\n+test(\"親が選択を音声に変えると音声だけが選択される\", () => {\n+  const { update } = setup(\"表データ\");\n+\n+  update(\"音声\");\n+\n+  expectOnlySelected(\"音声\");\n+});\n+\n+test(\"表データから音声を選ぶと音声だけが一度通知される\", async () => {\n+  const { select, received } = setup(\"表データ\");\n+\n+  await select(\"音声\");\n+\n+  expect(received).toEqual([\"音声\"]);\n+});\n+\n+test(\"音声から表データを選ぶと表データだけが一度通知される\", async () => {\n+  const { select, received } = setup(\"音声\");\n+\n+  await select(\"表データ\");\n+\n+  expect(received).toEqual([\"表データ\"]);\n+});",
+          "patchLines": 58,
+          "truncated": false
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,13 @@\n+import type { ComponentProps } from \"react\";\n+import { expectTypeOf, test } from \"vitest\";\n+import type { ProjectPurpose, ProjectPurposeSelector } from \"../index\";\n+\n+test(\"選択値と通知する用途は表データか音声に限られる\", () => {\n+  type Props = ComponentProps<typeof ProjectPurposeSelector>;\n+\n+  expectTypeOf<ProjectPurpose>().toEqualTypeOf<\"表データ\" | \"音声\">();\n+  expectTypeOf<Props[\"selected\"]>().toEqualTypeOf<ProjectPurpose>();\n+  expectTypeOf<Props[\"onChange\"]>().toEqualTypeOf<\n+    (purpose: ProjectPurpose) => void\n+  >();\n+});",
+          "patchLines": 14,
+          "truncated": false
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "status": "A",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,27 @@\n+import type { ReactElement } from \"react\";\n+import type { ValueOf } from \"@/types/ValueOf\";\n+\n+/** プロジェクト作成時に選べる用途。 */\n+export const ProjectPurposes = {\n+  Tabular: \"表データ\",\n+  Audio: \"音声\",\n+} as const;\n+\n+/** 選択値と変更通知に共通の用途。 */\n+export type ProjectPurpose = ValueOf<typeof ProjectPurposes>;\n+\n+type Props = Readonly<{\n+  selected: ProjectPurpose;\n+  onChange: (purpose: ProjectPurpose) => void;\n+}>;\n+\n+/**\n+ * 作成するプロジェクトの用途を一つ選ぶ。\n+ * @returns 用途の入力欄\n+ */\n+export function ProjectPurposeSelector({\n+  selected: _selected,\n+  onChange: _onChange,\n+}: Props): ReactElement {\n+  return <fieldset />;\n+}",
+          "patchLines": 28,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "095963dd35c7430b9fcea2eb2c3a75d5daeec7f9704267941a98e9c70a42a56a",
+      "merge": false,
+      "date": "2026-12-30T09:53:41+09:00",
+      "subject": "✨ [New Feature]: #214 ホームで表データと音声の用途を選べるようにする",
+      "body": "- 用途のタイルとキーボードで操作できるラジオボタンを組み合わせる\n- Story に親の役割を持たせ、受け取った用途と通知件数を表示する\n\n背景:\nプロジェクト作成に接続する前に用途の表示と選択のみを確認する。\n\n採用理由:\n親の選択値を描画し、変更時に選ばれた用途だけを返すと、外からの変更も反映できる。\n表示対象は図と説明を持つタイルの配列に限定する。\n\n代替案:\nリンクは遷移してしまい、独立したボタンは単一選択の制御が別途必要になる。\n列挙用オブジェクトの全値を描画すると Storybook で追加された情報も候補に混じった。\n\n影響とトレードオフ:\n親が値を更新する必要がある。固定見本の2種類だけを扱い、保存と画面遷移には触れない。\n\n参考:\nDIO0550/ml-composer#214、docs/spec/01-experiments.html#start",
+      "files": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+          "status": "A",
+          "oldPath": null,
+          "additions": 46,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,46 @@\n+import type { Meta, StoryObj } from \"@storybook/react-vite\";\n+import { type ReactElement, useReducer } from \"react\";\n+import {\n+  type ProjectPurpose,\n+  ProjectPurposeSelector,\n+  ProjectPurposes,\n+} from \"./index\";\n+\n+const meta = {\n+  title: \"features/project-creation/ProjectPurposeSelector\",\n+  component: ProjectPurposeSelector,\n+} satisfies Meta<typeof ProjectPurposeSelector>;\n+\n+export default meta;\n+\n+type Selection = Readonly<{ selected: ProjectPurpose; count: number }>;\n+\n+function SelectionExample(): ReactElement {\n+  const [{ selected, count }, onChange] = useReducer(\n+    ({ count }: Selection, selected: ProjectPurpose): Selection => ({\n+      selected,\n+      count: count + 1,\n+    }),\n+    { selected: ProjectPurposes.Tabular, count: 0 },\n+  );\n+  return (\n+    <div style={{ width: \"min(520px, 90vw)\" }}>\n+      <ProjectPurposeSelector selected={selected} onChange={onChange} />\n+      <output\n+        style={{\n+          display: \"block\",\n+          marginTop: 20,\n+          color: \"#53647c\",\n+          font: \"13px/1.6 system-ui, sans-serif\",\n+        }}\n+      >\n+        変更通知　{count}件{count > 0 ? `　直近の用途　${selected}` : \"\"}\n+      </output>\n+    </div>\n+  );\n+}\n+\n+export const Interactive: StoryObj<typeof ProjectPurposeSelector> = {\n+  name: \"プロジェクトの用途を選ぶ\",\n+  render: SelectionExample,\n+};",
+          "patchLines": 47,
+          "truncated": false
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "status": "M",
+          "oldPath": null,
+          "additions": 51,
+          "deletions": 4,
+          "patch": "@@ -1,5 +1,6 @@\n-import type { ReactElement } from \"react\";\n+import { type ReactElement, useId } from \"react\";\n import type { ValueOf } from \"@/types/ValueOf\";\n+import \"./project-purpose-selector.css\";\n \n /** プロジェクト作成時に選べる用途。 */\n export const ProjectPurposes = {\n@@ -10,6 +11,19 @@ export const ProjectPurposes = {\n /** 選択値と変更通知に共通の用途。 */\n export type ProjectPurpose = ValueOf<typeof ProjectPurposes>;\n \n+const PurposeTiles = [\n+  {\n+    purpose: ProjectPurposes.Tabular,\n+    iconPath: \"M3 4h18v16H3ZM3 9h18M3 14h18M9 4v16\",\n+    description: \"特徴量と設定の組み合わせ\",\n+  },\n+  {\n+    purpose: ProjectPurposes.Audio,\n+    iconPath: \"M2 10v4M6 6v12M10 2v20M14 7v10M18 4v16M22 9v6\",\n+    description: \"録音と正解文で追加学習\",\n+  },\n+] as const;\n+\n type Props = Readonly<{\n   selected: ProjectPurpose;\n   onChange: (purpose: ProjectPurpose) => void;\n@@ -20,8 +34,41 @@ type Props = Readonly<{\n  * @returns 用途の入力欄\n  */\n export function ProjectPurposeSelector({\n-  selected: _selected,\n-  onChange: _onChange,\n+  selected,\n+  onChange,\n }: Props): ReactElement {\n-  return <fieldset />;\n+  const name = useId();\n+  return (\n+    <fieldset className=\"project-purpose-selector\">\n+      <legend>何を学習させますか？</legend>\n+      <div>\n+        {PurposeTiles.map(({ purpose, iconPath, description }) => (\n+          <label key={purpose}>\n+            <input\n+              aria-label={purpose}\n+              aria-describedby={`${name}-${purpose}`}\n+              type=\"radio\"\n+              name={name}\n+              value={purpose}\n+              checked={selected === purpose}\n+              onChange={() => onChange(purpose)}\n+            />\n+            <svg\n+              aria-hidden=\"true\"\n+              viewBox=\"0 0 24 24\"\n+              fill=\"none\"\n+              stroke=\"currentColor\"\n+              strokeWidth=\"1.9\"\n+              strokeLinecap=\"round\"\n+              strokeLinejoin=\"round\"\n+            >\n+              <path d={iconPath} />\n+            </svg>\n+            <strong>{purpose}</strong>\n+            <span id={`${name}-${purpose}`}>{description}</span>\n+          </label>\n+        ))}\n+      </div>\n+    </fieldset>\n+  );\n }",
+          "patchLines": 73,
+          "truncated": false
+        },
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/project-purpose-selector.css",
+          "status": "A",
+          "oldPath": null,
+          "additions": 75,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,75 @@\n+.project-purpose-selector {\n+  margin: 0;\n+  padding: 0;\n+  border: 0;\n+  min-width: 0;\n+  color: #142d50;\n+  font: 16px/1.55 system-ui, sans-serif;\n+}\n+\n+.project-purpose-selector legend {\n+  padding: 0;\n+  margin-bottom: 16px;\n+  font-size: 21px;\n+  font-weight: 700;\n+  letter-spacing: -0.02em;\n+}\n+\n+.project-purpose-selector > div {\n+  display: grid;\n+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr));\n+  gap: 12px;\n+}\n+\n+.project-purpose-selector label {\n+  display: grid;\n+  grid-template-columns: 1fr auto;\n+  align-items: center;\n+  padding: 16px;\n+  border: 1px solid #d9e3ee;\n+  border-radius: 10px;\n+  background: white;\n+  color: #163660;\n+  cursor: pointer;\n+}\n+\n+.project-purpose-selector label:hover {\n+  background: #f3f8ff;\n+  border-color: #758fc9;\n+}\n+\n+.project-purpose-selector label:has(:checked) {\n+  border-color: #497acb;\n+  background: #e9f2ff;\n+  color: #174cb7;\n+}\n+\n+.project-purpose-selector label:has(:focus-visible) {\n+  outline: 3px solid #b65b08;\n+  outline-offset: 2px;\n+}\n+\n+.project-purpose-selector input {\n+  grid-area: 1 / 2;\n+  margin: 0;\n+  width: 18px;\n+  height: 18px;\n+  accent-color: #1b58bf;\n+  cursor: pointer;\n+}\n+\n+.project-purpose-selector svg {\n+  width: 28px;\n+  height: 28px;\n+}\n+\n+.project-purpose-selector strong {\n+  grid-column: 1 / -1;\n+  margin-top: 13px;\n+}\n+\n+.project-purpose-selector span {\n+  grid-column: 1 / -1;\n+  color: #53647c;\n+  font-size: 13px;\n+}",
+          "patchLines": 76,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "a98e4d91fc4c863b7a67bb6fc6deb22d9dc33b51086b654b7f14b0d2a9ea5b7d",
+      "merge": false,
+      "date": "2026-12-30T09:53:48+09:00",
+      "subject": "📝 [Doc]: #214 用途の表示対象をタイル配列に限定した理由を残す",
+      "body": "- Storybook で公開定数に付く情報が候補に混じる条件を明記する\n\n背景:\nテストでは再現しなかった候補の混入をブラウザで確認した。\n\n採用理由:\n列挙の方法を変える際に表示対象を見直せるよう、定義のそばに理由を置く。\n\n代替案:\n経緯を Issue にだけ残すと、コードの確認時に見落としやすい。\n\n影響とトレードオフ:\nコメントの追加に限り、表示や操作には影響しない。\n\n参考:\nDIO0550/ml-composer#214",
+      "files": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -11,6 +11,7 @@ export const ProjectPurposes = {\n /** 選択値と変更通知に共通の用途。 */\n export type ProjectPurpose = ValueOf<typeof ProjectPurposes>;\n \n+// Object.values(ProjectPurposes) では Storybook が追加するメタデータまで候補に混ざる。\n const PurposeTiles = [\n   {\n     purpose: ProjectPurposes.Tabular,",
+          "patchLines": 8,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "b83b87044b44578408e5be899f9740fb48a3b43770a4f5446e2a76b48d27ee4f",
+      "merge": false,
+      "date": "2026-12-30T09:53:55+09:00",
+      "subject": "🧪 [Tests]: #214 用途名のクリックと矢印キーの操作を検証",
+      "body": "- 画面の「音声」をクリックして親に届く値を調べる\n- Shift+Tab で選択欄に入って右矢印で切り替える操作を追加する\n\n背景:\n用途名の表示やグループ名を消してもロールで指定するテストは通っていた。\n\n採用理由:\n逆からフォーカスを入れるとグループ指定の欠落も検出できる。\n\n代替案:\n通常の Tab で入る場合はグループ名を削ってもテスト環境で成功した。\n\n影響とトレードオフ:\n独立したテストを2件追加する。フォーカスの見え方は実ブラウザで確認する。\n\n参考:\nDIO0550/ml-composer#214 の操作確認",
+      "files": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "status": "M",
+          "oldPath": null,
+          "additions": 19,
+          "deletions": 0,
+          "patch": "@@ -55,3 +55,22 @@ test(\"音声から表データを選ぶと表データだけが一度通知さ\n \n   expect(received).toEqual([\"表データ\"]);\n });\n+\n+test(\"音声の文字をクリックすると音声だけが一度通知される\", async () => {\n+  const { received } = setup(\"表データ\");\n+\n+  await userEvent.click(screen.getByText(\"音声\"));\n+\n+  expect(received).toEqual([\"音声\"]);\n+});\n+\n+test(\"表データから右矢印キーで音声へ移ると音声だけが一度通知される\", async () => {\n+  const { received } = setup(\"表データ\");\n+  const user = userEvent.setup();\n+\n+  // 逆方向から入ると、グループが外れた場合は選択中の表データでなく末尾の音声にフォーカスする。\n+  await user.tab({ shift: true });\n+  await user.keyboard(\"{ArrowRight}\");\n+\n+  expect(received).toEqual([\"音声\"]);\n+});",
+          "patchLines": 23,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "2712c1105eb38d370d2df3130f0e91a2aa949de7290f3613a31f8327af2b6eb9",
+      "merge": false,
+      "date": "2026-12-30T09:54:03+09:00",
+      "subject": "🧪 [Tests]: #214 選択済みの音声を再クリックしても通知しないことを確認",
+      "body": "- 音声が選ばれた状態で表示名をクリックし、受信した用途が空のままか検証する\n\n背景:\nStorybook では再クリックを確認したが、変更の通知だけを調べるテストでは再通知を見逃す。\n\n採用理由:\n選択済みの値を初めから渡し、変更操作と再クリックを個別に確かめる。\n\n代替案:\n既存のテストを延ばすと、親の選択値を更新する操作も同じテストに必要になる。\n\n影響とトレードオフ:\nクリックのテストが1件増える。製品の表示と操作は変わらない。\n\n参考:\nDIO0550/ml-composer#214、PR #358 のレビュー discussion_r5087099684",
+      "files": [
+        {
+          "path": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 0,
+          "patch": "@@ -74,3 +74,11 @@ test(\"表データから右矢印キーで音声へ移ると音声だけが一\n \n   expect(received).toEqual([\"音声\"]);\n });\n+\n+test(\"選択済みの音声の文字を再クリックしても用途は通知されない\", async () => {\n+  const { received } = setup(\"音声\");\n+\n+  await userEvent.click(screen.getByText(\"音声\"));\n+\n+  expect(received).toEqual([]);\n+});",
+          "patchLines": 12,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.selection.test.tsx",
+      "to": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "status": "added"
+    },
+    {
+      "from": "src/features/project-creation/components/project-purpose-selector/__tests__/ProjectPurposeSelector.type.test.ts",
+      "to": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "status": "added"
+    },
+    {
+      "from": "src/features/project-creation/components/project-purpose-selector/index.stories.tsx",
+      "to": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "status": "added"
+    },
+    {
+      "from": "src/features/project-creation/components/project-purpose-selector/index.tsx",
+      "to": "src/types/ValueOf.ts",
+      "status": "added"
+    }
+  ]
+}

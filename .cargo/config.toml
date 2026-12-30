@@ -1,6 +1,0 @@
-# Cargo 1.100+。既存の Cargo.lock は別途ビルド前に検査する。
-[registry]
-global-min-publish-age = "7 days"
-
-[resolver]
-incompatible-publish-age = "deny"
