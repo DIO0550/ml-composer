@@ -74,3 +74,11 @@ test("表データから右矢印キーで音声へ移ると音声だけが一�
 
   expect(received).toEqual(["音声"]);
 });
+
+test("選択済みの音声の文字を再クリックしても用途は通知されない", async () => {
+  const { received } = setup("音声");
+
+  await userEvent.click(screen.getByText("音声"));
+
+  expect(received).toEqual([]);
+});
