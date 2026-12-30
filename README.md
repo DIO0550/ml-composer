@@ -18,7 +18,8 @@
 | [サンドボックス](docs/spec/08-sandbox.html) | 権限分離、実行前の検査とリソース管理 |
 | [システム設計](docs/spec/09-architecture.html) | 技術候補と実装の範囲 |
 | [Rust実測結果](docs/spec/10-rust-results.html) | 小規模なCPU検証の条件と結果 |
-| [受け入れ条件](docs/spec/11-acceptance.html) | 製品で確認する52件の条件 |
+| [受け入れ条件](docs/spec/11-acceptance.html) | 製品で確認する58件の条件 |
+| [モデルの書き出し](docs/spec/12-model-export.html) | 出力形式の選択、Core ML と Swift での商品名候補の表示、iPhone 実機での検証計画 |
 
 現在は仕様書と操作見本の段階です。HTML内の値は説明用で、ブラウザ上での学習やファイル保存は行いません。画像分類・文章分類・時系列予測の学習と、macOS上での隔離・Metalによる実行は未検証です。
 
