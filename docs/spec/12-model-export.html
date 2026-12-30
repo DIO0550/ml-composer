@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>モデルの書き出しとiOSでの推論 ｜ ML Composer v0.7</title><style>
+<title>モデルの書き出しとiOSでの推論 ｜ ML Composer v0.8</title><style>
 *{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:#fafbfd;color:#172940;font:15px/1.82 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;--blue:#184dc6;--ink:#12233e;--muted:#52637b;--line:#dbe2ed;--paper:#fff;--tint:#edf3ff}
 a{color:var(--blue);text-underline-offset:4px;text-decoration-thickness:1px}
 .shell{display:grid;grid-template-columns:226px minmax(0,896px);gap:clamp(30px,5vw,88px);max-width:1330px;margin:auto;padding:0 4vw}
@@ -51,11 +51,11 @@ footer{display:flex;gap:12px;justify-content:space-between}
 </style></head><body>
 <div class="shell">
 <aside><a href="index.html" class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1c51cb"/><path d="M5 24C18 24 15 12 31 12" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="11" cy="12" r="3.5" fill="#fff"/><circle cx="25" cy="24" r="3.5" fill="#ffb775"/></svg>ML Composer</a>
-<div class="kicker">DOCUMENTS</div><nav aria-label="仕様書の目次"><a href="index.html"><em>00</em>目次</a><a href="01-experiments.html"><em>01</em>実験管理</a><a href="02-whisper.html"><em>02</em>音声・Whisper</a><a href="03-llm.html"><em>03</em>言語モデル・LLM</a><a href="04-tabular.html"><em>04</em>表データ</a><a href="05-image-classification.html"><em>05</em>画像分類</a><a href="06-text-classification.html"><em>06</em>文章分類</a><a href="07-time-series.html"><em>07</em>時系列予測</a><a href="08-sandbox.html"><em>08</em>サンドボックス</a><a href="09-architecture.html"><em>09</em>システム設計</a><a href="10-rust-results.html"><em>10</em>Rust実測結果</a><a href="11-acceptance.html"><em>11</em>受け入れ条件</a><a aria-current="page" href="12-model-export.html"><em>12</em>モデルの書き出し</a></nav><div class="asfoot">ML Composer 仕様書<br>v0.7　／　2026.12.30</div></aside><main id="top"><header><span class="kicker">ML COMPOSER　/　12</span><span class="tag">仕様書案　v0.7</span></header>
+<div class="kicker">DOCUMENTS</div><nav aria-label="仕様書の目次"><a href="index.html"><em>00</em>目次</a><a href="01-experiments.html"><em>01</em>実験管理</a><a href="02-whisper.html"><em>02</em>音声・Whisper</a><a href="03-llm.html"><em>03</em>言語モデル・LLM</a><a href="04-tabular.html"><em>04</em>表データ</a><a href="05-image-classification.html"><em>05</em>画像分類</a><a href="06-text-classification.html"><em>06</em>文章分類</a><a href="07-time-series.html"><em>07</em>時系列予測</a><a href="08-sandbox.html"><em>08</em>サンドボックス</a><a href="09-architecture.html"><em>09</em>システム設計</a><a href="10-rust-results.html"><em>10</em>Rust実測結果</a><a href="11-acceptance.html"><em>11</em>受け入れ条件</a><a aria-current="page" href="12-model-export.html"><em>12</em>モデルの書き出し</a></nav><div class="asfoot">ML Composer 仕様書<br>v0.8　／　2026.12.30</div></aside><main id="top"><header><span class="kicker">ML COMPOSER　/　12</span><span class="tag">仕様書案　v0.8</span></header>
 <h1>モデルの書き出しとiOSでの推論</h1>
-<p class="lead">Macで選んだモデルを、通信を切ったiPhoneで使う。最初の例は、調味料のラベルから読み取った文字を分類し、商品名らしい行を上に並べるSwiftサンプルです。</p>
-<div class="quick4"><a href="#formats">形式を選ぶ</a><a href="#export">書き出す</a><a href="#ios">商品名を提案する</a><a href="#verification">端末で確かめる</a></div>
-<div class="steps"><div>Macで採用<small>評価済みの試行</small></div><div>書き出し<small>モデルと前処理</small></div><div>Swiftに組み込み<small>Xcodeでビルド</small></div><div>iPhoneで照合<small>判定・時間・メモリ</small></div></div>
+<p class="lead">採用したモデルをどこで使うかに合わせて、形式と必要なファイルを選びます。iPhoneで使うときは、入力の作り方と出力の読み方もSwift側に引き継ぎます。</p>
+<div class="quick4"><a href="#formats">形式を選ぶ</a><a href="#export">書き出す</a><a href="#ios">Swiftで推論する</a><a href="#verification">端末で確かめる</a></div>
+<div class="steps"><div>Macで採用<small>評価済みの試行</small></div><div>書き出し<small>モデルと前処理</small></div><div>利用先で復元<small>構成と型を確認</small></div><div>結果を照合<small>数値・判定・負荷</small></div></div>
 <p class="note"><b>検証計画</b>　ここで示す変換経路とiPhone上の動作は未検証です。<a href="10-rust-results.html">Rustでの実測</a>と区別し、モデル・形式・実行環境の組み合わせごとに対応を判定します。</p>
 <section id="formats">
 <div class="kicker">12.1 &nbsp; / &nbsp; FORMATS</div>
@@ -66,12 +66,15 @@ footer{display:flex;gap:12px;justify-content:space-between}
 <tr><td>ONNX<br><code>.onnx</code></td><td>別の推論環境に計算グラフを渡す。演算子セットのバージョンと実行環境を記録し、対象環境で読み直して試す。</td></tr>
 <tr><td>SafeTensors<br><code>.safetensors</code></td><td>対応するモデルの重みを渡す。単体では推論できない。受け手に対応するモデル構造を用意する。</td></tr>
 </tbody></table>
-<h3>用途別に確認すること</h3>
+<h3>対応を決める単位</h3>
+<p><a href="01-experiments.html#compose">自由構成</a>で作っても、<a href="01-experiments.html#templates">テンプレート</a>から始めても、同じ確定設定なら選べる形式は同じ。タスク、入出力の型と形、モデルの構造・演算、外部の前処理、変換器と利用先のバージョン、利用条件を照合する。</p>
+<p>例として、同じ画像分類モデルでラベルを「傷あり・正常」から「犬・猫」に変えても、ラベル名で対応形式を絞り込まない。再学習後のクラス順と出力の対応は改めて検査する。3クラスに変えた場合は出力次元も検査し直す。</p>
+<h3>タスクごとの付属情報と照合対象</h3>
 <table><thead><tr><th>採用元</th><th>別の環境で同じ入力を作り、結果を読むための条件</th></tr></thead><tbody>
-<tr><td><a href="06-text-classification.html#txtout">文章分類</a></td><td>最初の検証対象。正規化・文字の切り方・語彙順・IDF・ラベル順・しきい値を固定し、線形分類器の全クラスのスコアを比べる。</td></tr>
-<tr><td><a href="05-image-classification.html#imgout">画像分類</a></td><td>向き、拡縮、余白、色の順序、画素の正規化とクラス順を合わせる。学習時のランダムな拡張は外す。</td></tr>
-<tr><td><a href="04-tabular.html#grid">表データ</a></td><td>列順・型・補完値・標準化を保存し、分類ラベルや回帰値を照合する。元の訓練行を必要とする方式は持ち出し対象から外す。</td></tr>
-<tr><td><a href="07-time-series.html#tsout">時系列予測</a></td><td>予測起点、窓幅、欠測処理と何日先かを固定する。未来の実績を使わずに同じ日付の予測値を比べる。</td></tr>
+<tr><td><a href="06-text-classification.html#txtout">文章分類</a></td><td>文字TF-IDFの場合は正規化・文字の切り方・語彙順・IDFを固定する。ラベル順、全クラスのスコアと、指定した判定条件による結果を比べる。</td></tr>
+<tr><td><a href="05-image-classification.html#imgout">画像分類</a></td><td>向き、拡縮、余白、色の順序、画素の正規化とクラス順を合わせる。学習時のランダムな拡張は外し、同じ画素から得る全クラスのスコアと予測ラベルを照合する。</td></tr>
+<tr><td><a href="04-tabular.html#grid">表データ</a></td><td>列順・型・補完値・標準化を保存し、分類ではラベルとスコア、回帰では予測値と単位、k-meansでは保存した中心と割当先を照合する。元の訓練行を必要とする方式は持ち出し対象から外す。</td></tr>
+<tr><td><a href="07-time-series.html#tsout">時系列予測</a></td><td>対象値、系列、観測間隔、予測起点、窓幅、欠測処理と何ステップ先かを出力に記録する。未来の実績を使わず同じ対象時点の予測値を比べる。</td></tr>
 <tr><td><a href="02-whisper.html#artifact">Whisper</a></td><td>音声用の推論一式を使う。音声変換、語彙と復号条件を合わせ、同じ音声区間の出力を比較する。字幕は別に扱う。</td></tr>
 <tr><td><a href="03-llm.html#generate">小型GPT・LoRA</a></td><td>構造、語彙、生成条件を合わせる。LoRA差分には対応する基盤モデルの識別子とバージョンが必要。固定した入力から次の語のスコアを比べる。</td></tr>
 </tbody></table>
@@ -80,12 +83,14 @@ footer{display:flex;gap:12px;justify-content:space-between}
 <div class="kicker">12.2 &nbsp; / &nbsp; EXPORT</div>
 <h2>採用した試行から書き出す</h2>
 <ol>
-<li><b>採用元を確認する。</b> 実験履歴で採用した試行とデータのバージョンを開き、用途、出力形式、利用先を選ぶ。変換可否が不明なら「未検証」、必要な演算などが使えない場合は「非対応」と理由を示す。「対応済み」だけを実行できる。</li>
+<li><b>採用元を確認する。</b> 実験履歴で採用した試行とデータのバージョンを開き、出力形式と利用先を選ぶ。変換可否が不明なら「未検証」、必要な演算などが使えない場合は「非対応」と理由を示す。「対応済み」だけを実行できる。</li>
 <li><b>内容と保存先を確認する。</b> 必要なファイル、利用条件、容量、同名の出力を表示する。保存先の許可と空き容量を確認し、競合時は別名・取消・明示的な置換から選ぶ。</li>
 <li><b>一時出力を検査する。</b> <a href="08-sandbox.html#isolation">隔離した処理</a>には必要な入力と試行専用の一時出力だけを許可し、通信を禁止する。別の読み込み処理で推論用の一式を開き、固定入力の結果を照合する。SafeTensorsの重みは受け手のモデル構造に復元し、テンソル名・型・形状・値を出力元と照合する。言語モデルの推論環境が揃ったら、同じ入力で次のトークンのスコアも比べる。</li>
-<li><b>一式を確定する。</b> 書き込み直前に権限と競合を再確認し、検査を通った一式だけを確定する。中止・容量不足・不一致では採用元と既存出力を保ち、原因と再試行方法を示す。</li>
+<li><b>一式を確定する。</b> 書き込み直前に形式の適合、権限と競合を再確認し、検査を通った一式だけを確定する。中止・容量不足・不一致では採用元と既存出力を保ち、原因と再試行方法を示す。</li>
 </ol>
-<h3>Swiftサンプルへ渡す一式の例</h3>
+<h3>共通の情報とモデルごとの付属物</h3>
+<p>全形式で、採用試行、形式とバージョン、必要な構成と利用条件を特定できるようにする。推論用には、入力から出力までのうちモデルの外で行う処理とその順序を記録する。例えば数値回帰なら列順と変換係数を渡し、文章分類用の語彙やしきい値は要求しない。</p>
+<h3>調味料OCRテンプレートからCore MLへ渡す例</h3>
 <table><thead><tr><th>ファイル例</th><th>役割</th></tr></thead><tbody>
 <tr><td><code>ProductLine.mlpackage</code></td><td>語彙数と同じ長さの数値ベクトルを受け、各ラベルのスコアを返す分類器。Xcodeのアプリターゲットに追加する。</td></tr>
 <tr><td><code>preprocess.json</code></td><td>文字の正規化手順、文字n-gramの長さ、語彙とIDF、特徴量の計算方法を保存する。</td></tr>
@@ -96,7 +101,14 @@ footer{display:flex;gap:12px;justify-content:space-between}
 </section>
 <section id="ios">
 <div class="kicker">12.3 &nbsp; / &nbsp; SWIFT SAMPLE</div>
-<h2>商品名らしい行を上に並べる</h2>
+<h2>対応する構成をSwiftから使う</h2>
+<p>対象のOSと端末で対応を確認できたCore MLモデルと付属物をXcodeのアプリターゲットに追加する。Swiftはモデルが要求する入力と付属物を照合し、モデル外の前処理だけを順に適用する。出力の型とタスクに合う表示を選ぶ。必要な処理が端末にない場合は、不足項目を明示して推論を止める。</p>
+<table><thead><tr><th>構成の例</th><th>Swiftが行うこと</th></tr></thead><tbody>
+<tr><td>画像を花の種類に分類</td><td>採用時の設定で画像を整え、スコアとクラス順から候補を作る。文字認識も商品名のラベルも不要。</td></tr>
+<tr><td>表データから消費電力を回帰</td><td>指定された列順で数値を渡し、必要な逆変換をして単位付きで表示する。クラス順位は求めない。</td></tr>
+<tr><td>文章の各行を分類</td><td>行ごとに特徴量を作り、IDと全ラベルのスコアを返す。特定のラベルの行だけを推薦するかは利用側で決める。</td></tr>
+</tbody></table>
+<h3 id="ocr">テンプレート例　調味料のラベルから商品名を選ぶ</h3>
 <p>使用を許可された調味料のラベル画像から、文字列と正解の種類を行ごとに用意する。<a href="06-text-classification.html#txtprep">前処理と分割</a>では、正規化後の本文が同じで正解が異なる行を保留する。商品IDか正規化後の本文が共通する行は、間接的につながるものもまとめて訓練・検証・テストのいずれか一つに入れる。例えば「750 mL」で多数の商品がつながり、分割できない場合はデータ構成を見直す。</p>
 <p><a href="06-text-classification.html#txttrain">文章分類の手順</a>で訓練し、検証用の商品でモデルとしきい値を選ぶ。未使用のテスト商品で最終評価する。</p>
 <div class="steps"><div>Vision<small>行と位置を読む</small></div><div>Swift<small>文字を数値に変換</small></div><div>Core ML<small>行ごとに分類</small></div><div>候補の確認<small>人が選択・修正</small></div></div>
@@ -115,13 +127,16 @@ footer{display:flex;gap:12px;justify-content:space-between}
 <section id="verification">
 <div class="kicker">12.4 &nbsp; / &nbsp; VERIFICATION</div>
 <h2>変換による差と実機での負荷を測る</h2>
-<h3>同じ文字列で比較する</h3>
+<h3>同じ入力を使って工程ごとに照合する</h3>
+<p>固定入力ごとにIDを割り当て、採用元と利用先で前処理の結果、モデル出力、最終結果を順に確認する。<a href="#formats">タスクごとの照合対象</a>を先に決め、欠落、型や形の違い、非有限の数値を検出した場合は不合格とする。</p>
+<p>数値には変換前に項目ごとの絶対誤差の許容値を定める。すべての差の絶対値が許容値以下で、ラベル・割当先・対象時点など指定した離散的な結果が完全に一致すれば合格とする。不一致は入力ID・工程・差の大きさを記録する。</p>
+<h3>調味料OCRでの照合例</h3>
 <p>OCRの読み取り差が混ざらないよう、同じ行IDと固定文字列をRustの採用モデルとSwiftサンプルに渡す。正規化後の文字、特徴量、全ラベルのスコア、推薦順、要確認の判定を順に比べる。</p>
-<p>数値ごとに絶対誤差の許容値を変換前に定める。差の絶対値が許容値以下で、ラベル・順位・要確認の判定がすべて一致したときだけ合格とする。不一致は入力ID・差が生じた工程・差の大きさを記録する。</p>
+<p>この例では推薦順や要確認の判定も一致することが条件になる。</p>
 <p class="note"><b>境界の例</b>　しきい値0.80、許容値0.001と仮定する。商品名が単独首位で0.8000から0.7999に変わった場合、差は0.0001でも推薦が消えるため不合格となる。</p>
 <h3>通信を切ったiPhoneで測る</h3>
-<p>機種、iOS、ビルド、計算ユニットの設定、モデル識別子とサイズ、入力件数、反復数を記録する。初回はモデルの読み込み開始から最初の結果まで、反復時は読み込み済みの状態で前処理から候補表示までを測る。</p>
-<p>初回時間と反復時の中央値・95パーセンタイルをミリ秒で、実行中のピークメモリをMiBで残す。固定文字列での測定と、写真からVisionを通した全体の測定を分ける。実機で未測定の項目は未確認と記す。</p>
+<p>機種、iOS、ビルド、計算ユニットの設定、モデル識別子とサイズ、入力件数、反復数を記録する。初回はモデルの読み込み開始から最初の結果まで、反復時は読み込み済みの状態で前処理から結果表示までを測る。</p>
+<p>初回時間と反復時の中央値・95パーセンタイルをミリ秒で、実行中のピークメモリをMiBで残す。固定入力を使う経路と、利用側の処理を含む経路を分けて測る。例えば調味料OCRでは、固定文字列を渡す場合と写真からVisionを通す場合を別々に記録する。実機で未測定の項目は未確認と記す。</p>
 <p><a href="11-acceptance.html#exportchecks">受け入れ条件 EXP-01〜06 を確認する →</a></p>
 <p class="small">形式と組み込みの参考　<a href="https://developer.apple.com/documentation/coreml/integrating-a-core-ml-model-into-your-app">Appleの組み込み例</a>、<a href="https://apple.github.io/coremltools/docs-guides/source/overview-coremltools.html">Core ML Tools</a>、<a href="https://onnx.ai/onnx/intro/concepts.html">ONNX</a>、<a href="https://huggingface.co/docs/safetensors/index">SafeTensors</a>。外部資料の閲覧には通信が必要です。</p>
 </section>
