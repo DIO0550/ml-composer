@@ -1,31 +1,27 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactElement, useReducer } from "react";
-import {
-  type ProjectPurpose,
-  ProjectPurposeSelector,
-  ProjectPurposes,
-} from "./index";
+import { type InputDataKind, InputDataKinds, InputDataSelector } from "./index";
 
 const meta = {
-  title: "features/project-creation/ProjectPurposeSelector",
-  component: ProjectPurposeSelector,
-} satisfies Meta<typeof ProjectPurposeSelector>;
+  title: "features/project-creation/InputDataSelector",
+  component: InputDataSelector,
+} satisfies Meta<typeof InputDataSelector>;
 
 export default meta;
 
-type Selection = Readonly<{ selected: ProjectPurpose; count: number }>;
+type Selection = Readonly<{ selected: InputDataKind; count: number }>;
 
 function SelectionExample(): ReactElement {
   const [{ selected, count }, onChange] = useReducer(
-    ({ count }: Selection, selected: ProjectPurpose): Selection => ({
+    ({ count }: Selection, selected: InputDataKind): Selection => ({
       selected,
       count: count + 1,
     }),
-    { selected: ProjectPurposes.Tabular, count: 0 },
+    { selected: InputDataKinds.Tabular, count: 0 },
   );
   return (
     <div style={{ width: "min(520px, 90vw)" }}>
-      <ProjectPurposeSelector selected={selected} onChange={onChange} />
+      <InputDataSelector selected={selected} onChange={onChange} />
       <output
         style={{
           display: "block",
@@ -40,7 +36,7 @@ function SelectionExample(): ReactElement {
   );
 }
 
-export const Interactive: StoryObj<typeof ProjectPurposeSelector> = {
+export const Interactive: StoryObj<typeof InputDataSelector> = {
   name: "プロジェクトの用途を選ぶ",
   render: SelectionExample,
 };
