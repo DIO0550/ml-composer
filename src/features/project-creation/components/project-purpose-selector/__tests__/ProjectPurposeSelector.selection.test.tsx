@@ -55,3 +55,22 @@ test("音声から表データを選ぶと表データだけが一度通知さ�
 
   expect(received).toEqual(["表データ"]);
 });
+
+test("音声の文字をクリックすると音声だけが一度通知される", async () => {
+  const { received } = setup("表データ");
+
+  await userEvent.click(screen.getByText("音声"));
+
+  expect(received).toEqual(["音声"]);
+});
+
+test("表データから右矢印キーで音声へ移ると音声だけが一度通知される", async () => {
+  const { received } = setup("表データ");
+  const user = userEvent.setup();
+
+  // 逆方向から入ると、グループが外れた場合は選択中の表データでなく末尾の音声にフォーカスする。
+  await user.tab({ shift: true });
+  await user.keyboard("{ArrowRight}");
+
+  expect(received).toEqual(["音声"]);
+});
