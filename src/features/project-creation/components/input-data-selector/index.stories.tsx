@@ -20,7 +20,7 @@ function SelectionExample(): ReactElement {
     { selected: InputDataKinds.Tabular, count: 0 },
   );
   return (
-    <div style={{ width: "min(520px, 90vw)" }}>
+    <div style={{ width: "min(980px, 100vw - 48px)" }}>
       <InputDataSelector selected={selected} onChange={onChange} />
       <output
         style={{
@@ -30,13 +30,13 @@ function SelectionExample(): ReactElement {
           font: "13px/1.6 system-ui, sans-serif",
         }}
       >
-        変更通知　{count}件{count > 0 ? `　直近の用途　${selected}` : ""}
+        変更通知　{count}件{count > 0 ? `　直近の入力　${selected}` : ""}
       </output>
     </div>
   );
 }
 
 export const Interactive: StoryObj<typeof InputDataSelector> = {
-  name: "プロジェクトの用途を選ぶ",
+  name: "入力データの種類を選ぶ",
   render: SelectionExample,
 };

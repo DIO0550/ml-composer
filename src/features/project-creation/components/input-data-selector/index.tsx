@@ -19,12 +19,28 @@ const InputTiles = [
   {
     kind: InputDataKinds.Tabular,
     iconPath: "M3 4h18v16H3ZM3 9h18M3 14h18M9 4v16",
-    description: "特徴量と設定の組み合わせ",
+    description: "行と列で表した値",
+  },
+  {
+    kind: InputDataKinds.Image,
+    iconPath:
+      "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 17l5-5 4 4 4-6 5 6M11 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z",
+    description: "写真やイラスト",
+  },
+  {
+    kind: InputDataKinds.Text,
+    iconPath: "M5 3h10l4 4v14H5ZM14 3v5h5M8.5 12h7M8.5 16h5",
+    description: "文書やメッセージ",
+  },
+  {
+    kind: InputDataKinds.TimeSeries,
+    iconPath: "M3 3v17h18M6 15l4-6 4 3 6-8",
+    description: "時刻ごとの測定値",
   },
   {
     kind: InputDataKinds.Audio,
     iconPath: "M2 10v4M6 6v12M10 2v20M14 7v10M18 4v16M22 9v6",
-    description: "録音と正解文で追加学習",
+    description: "会話や朗読の録音",
   },
 ] as const;
 
@@ -41,7 +57,7 @@ export function InputDataSelector({ selected, onChange }: Props): ReactElement {
   const name = useId();
   return (
     <fieldset className="input-data-selector">
-      <legend>何を学習させますか？</legend>
+      <legend>データの種類</legend>
       <div>
         {InputTiles.map(({ kind, iconPath, description }) => (
           <label key={kind}>
