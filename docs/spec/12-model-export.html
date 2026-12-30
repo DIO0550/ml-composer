@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>モデルの書き出しとiOSでの推論 ｜ ML Composer v0.8</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:#fafbfd;color:#172940;font:15px/1.82 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;--blue:#184dc6;--ink:#12233e;--muted:#52637b;--line:#dbe2ed;--paper:#fff;--tint:#edf3ff}
+a{color:var(--blue);text-underline-offset:4px;text-decoration-thickness:1px}
+.shell{display:grid;grid-template-columns:226px minmax(0,896px);gap:clamp(30px,5vw,88px);max-width:1330px;margin:auto;padding:0 4vw}
+aside{position:sticky;top:0;align-self:start;padding:40px 22px 28px 0;border-right:1px solid var(--line);height:100vh;overflow:auto}
+.logo{display:flex;align-items:center;gap:10px;font:700 21px/1.3 Arial,sans-serif;letter-spacing:-.6px;color:var(--ink);text-decoration:none}
+.kicker,nav em,.tag,.num,.id{font:600 12px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.08em;color:var(--blue)}
+aside .kicker{margin:44px 0 12px;color:#66758b;font-size:11px}
+nav a{display:flex;align-items:center;gap:14px;font-size:14px;text-decoration:none;color:#354760;border-radius:8px;padding:9px 10px;font-weight:500}
+nav a:hover,nav a:focus-visible,body:has(#intro:target) a[href="#intro"],body:has(#flow:target) a[href="#flow"],body:has(#models:target) a[href="#models"],body:has(#search:target) a[href="#search"],body:has(#compare:target) a[href="#compare"],body:has(#engine:target) a[href="#engine"],body:has(#checks:target) a[href="#checks"],body:has(#review:target) a[href="#review"]{color:var(--blue);background:#e8efff}
+.asfoot{border-top:1px solid var(--line);margin-top:36px;padding-top:20px;color:var(--muted);font-size:13px}
+main{min-width:0;padding:45px 0 72px}
+header{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tag{display:inline-block;background:#e8efff;border-radius:5px;padding:4px 9px}
+h1,h2,h3,h4{color:var(--ink);line-height:1.5;letter-spacing:.01em;text-wrap:pretty}
+h1{font-size:clamp(25px,3vw,40px);margin:22px 0 12px;line-height:1.4;letter-spacing:-.03em}
+h2{font-size:clamp(23px,2.2vw,30px);margin:9px 0 16px}
+h3{font-size:19px;margin:29px 0 10px}
+h4{font-size:16px;margin:0 0 5px}
+p{margin:8px 0 14px}p:last-child{margin-bottom:0}
+.lead{color:var(--muted);font-size:16px;max-width:48em;margin-bottom:24px}
+section+section{border-top:1px solid var(--line);margin-top:52px;padding-top:42px}
+.small,figcaption,footer{color:var(--muted);font-size:13px}
+figcaption{margin:10px 2px 20px}
+.note,.assume{padding:16px 20px;border-radius:9px;margin:20px 0 0;background:#eaf1ff;color:#1e386b;font-size:14px}
+code,.mono{font:600 .94em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+code{color:#1e4284;background:#eaf0fb;border-radius:4px;padding:2px 5px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:20px 0}
+.steps div{background:#e4edff;color:#173d8e;padding:16px 10px 16px 20px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%);text-align:center;font-weight:bold;font-size:15px}
+.steps div:first-child{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%)}
+.steps div:last-child{background:#204fc4;color:white}
+.steps small{display:block;font-weight:400}
+table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:white;font-size:14px;line-height:1.7;margin:13px 0 20px}
+th,td{text-align:left;vertical-align:top;padding:12px 15px;overflow-wrap:anywhere}
+th{background:#edf1f7;color:#3f506a;font-size:13px}td{border-top:1px solid #e5eaf1}td:first-child{font-weight:600;width:23%}
+footer{border-top:1px solid var(--line);margin-top:38px;padding-top:22px}
+@media(max-width:1000px){.shell{display:block;max-width:920px}aside{position:static;border:0;padding:18px 0 0;height:auto;overflow:visible}.asfoot,aside .kicker{display:none}nav{display:flex;overflow:auto;gap:6px;margin:15px -4vw 0;padding:0 4vw}nav a{flex-shrink:0;background:#eef2f8;font-size:13px;gap:6px;padding:6px 10px}main{padding-top:26px}}
+@media(max-width:660px){body{font-size:14px}.shell{padding:0 5vw}header{gap:8px}.lead{font-size:14px}.result{grid-template-columns:1fr;padding:4px 9px 14px;gap:12px}.metrics{padding:3px 10px}.metrics strong{font-size:36px}.control,.bar{padding:12px 14px}.control{padding-bottom:4px}.control label{padding:9px 14px}.legend{font-size:11px;gap:8px}.cards,.steps,.arch{grid-template-columns:1fr}.steps div,.steps div:first-child{clip-path:none;border-radius:7px;padding:9px}.steps small{display:inline;margin-left:14px}.arch span{transform:rotate(90deg);line-height:1.35}.arch div{padding:12px}.check td:first-child{width:15%}th,td{padding:10px 8px;font-size:13px}td:first-child{width:26%}.run th,.run td{font-size:12px;padding:9px 4px}.run td:first-child{width:auto}summary span{display:block;margin:2px 0 0 17px}.note,.assume,details>div{padding:14px}section+section{margin-top:32px;padding-top:28px}h3{font-size:17px}h2{font-size:22px}.tag,.kicker{font-size:11px}}
+@media print{body{background:white;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}aside{display:none}.shell{display:block;padding:0}main{padding:0}section+section{break-before:page;margin:0;padding:0;border:0}h2,h3,summary{break-after:avoid}tr,.sheet,article,details,.note,.assume,.arch{break-inside:avoid}details::details-content{content-visibility:visible;display:block}td,th,details>div,summary{padding:7px 10px}details>div,td,.cards p{font-size:9.5pt}.result{grid-template-columns:1.8fr 1fr}.cards{grid-template-columns:1fr 1fr}.steps{grid-template-columns:repeat(4,1fr)}@page{size:A4;margin:16mm}}
+.quick4{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 15px}.quick4 a{background:#e7effe;color:#184495;padding:5px 10px;border-radius:6px;font-size:13px;font-weight:600;text-decoration:none}.quick4 a:hover{background:#dae7fc}
+nav a[aria-current=page]{background:#e4edff;color:#1445a7;font-weight:700}
+main>section{margin-top:36px;padding-top:30px;border-top:1px solid var(--line)}
+main h1{font-size:clamp(26px,3vw,38px);margin:16px 0 9px}
+main>.lead{font-size:15px;margin:0 0 19px}
+footer{display:flex;gap:12px;justify-content:space-between}
+@media(max-width:1000px){nav{margin:12px 0 0;padding:0;flex-wrap:wrap}nav a{font-size:12px}nav em{display:none}}
+@media(max-width:620px){.dir{grid-template-columns:1fr;gap:8px}.dir a{grid-template-columns:28px 1fr 14px;gap:2px 6px;padding:13px}.dir .arrow{grid-column:3}.dir b,.dir small{grid-column:2}.dir small{grid-column:2/-1}.routes{display:grid;gap:6px;padding:13px 16px}.routes b{font-size:13px}.localtabs{padding:8px;gap:3px}.localtabs a{font-size:12px;padding:6px}.shell aside nav a:not([aria-current]):not(:first-child){display:none}.shell aside{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.shell aside nav{margin:0}.shell aside .logo{font-size:18px}.shell aside .logo svg{width:28px;height:28px}.shell aside nav a[aria-current]:not(:first-child){display:none}.shell main{padding-top:24px}main>section{padding-top:22px;margin-top:24px}}
+@media print{.localtabs,.routes,footer{display:none}.dir a{break-inside:avoid}}
+</style></head><body>
+<div class="shell">
+<aside><a href="index.html" class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1c51cb"/><path d="M5 24C18 24 15 12 31 12" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="11" cy="12" r="3.5" fill="#fff"/><circle cx="25" cy="24" r="3.5" fill="#ffb775"/></svg>ML Composer</a>
+<div class="kicker">DOCUMENTS</div><nav aria-label="仕様書の目次"><a href="index.html"><em>00</em>目次</a><a href="01-experiments.html"><em>01</em>実験管理</a><a href="02-whisper.html"><em>02</em>音声・Whisper</a><a href="03-llm.html"><em>03</em>言語モデル・LLM</a><a href="04-tabular.html"><em>04</em>表データ</a><a href="05-image-classification.html"><em>05</em>画像分類</a><a href="06-text-classification.html"><em>06</em>文章分類</a><a href="07-time-series.html"><em>07</em>時系列予測</a><a href="08-sandbox.html"><em>08</em>サンドボックス</a><a href="09-architecture.html"><em>09</em>システム設計</a><a href="10-rust-results.html"><em>10</em>Rust実測結果</a><a href="11-acceptance.html"><em>11</em>受け入れ条件</a><a aria-current="page" href="12-model-export.html"><em>12</em>モデルの書き出し</a></nav><div class="asfoot">ML Composer 仕様書<br>v0.8　／　2026.12.30</div></aside><main id="top"><header><span class="kicker">ML COMPOSER　/　12</span><span class="tag">仕様書案　v0.8</span></header>
+<h1>モデルの書き出しとiOSでの推論</h1>
+<p class="lead">採用したモデルをどこで使うかに合わせて、形式と必要なファイルを選びます。iPhoneで使うときは、入力の作り方と出力の読み方もSwift側に引き継ぎます。</p>
+<div class="quick4"><a href="#formats">形式を選ぶ</a><a href="#export">書き出す</a><a href="#ios">Swiftで推論する</a><a href="#verification">端末で確かめる</a></div>
+<div class="steps"><div>Macで採用<small>評価済みの試行</small></div><div>書き出し<small>モデルと前処理</small></div><div>利用先で復元<small>構成と型を確認</small></div><div>結果を照合<small>数値・判定・負荷</small></div></div>
+<p class="note"><b>検証計画</b>　ここで示す変換経路とiPhone上の動作は未検証です。<a href="10-rust-results.html">Rustでの実測</a>と区別し、モデル・形式・実行環境の組み合わせごとに対応を判定します。</p>
+<section id="formats">
+<div class="kicker">12.1 &nbsp; / &nbsp; FORMATS</div>
+<h2>使う場所に合わせて形式を選ぶ</h2>
+<table><thead><tr><th>形式</th><th>使い道と制約</th></tr></thead><tbody>
+<tr><td>ML Composer 独自形式</td><td>採用したモデルを別の実験で再利用する。学習の続きには、<a href="01-experiments.html#runs">実験履歴</a>から更新位置などを含む再開用の保存状態を選ぶ。最良モデルと最新の再開点を分ける。</td></tr>
+<tr><td>Core ML<br><code>.mlpackage</code></td><td>iOSアプリに組み込む。対象OSで扱える演算と入力形状を確認し、モデル外の処理はSwiftで再現する。</td></tr>
+<tr><td>ONNX<br><code>.onnx</code></td><td>別の推論環境に計算グラフを渡す。演算子セットのバージョンと実行環境を記録し、対象環境で読み直して試す。</td></tr>
+<tr><td>SafeTensors<br><code>.safetensors</code></td><td>対応するモデルの重みを渡す。単体では推論できない。受け手に対応するモデル構造を用意する。</td></tr>
+</tbody></table>
+<h3>対応を決める単位</h3>
+<p><a href="01-experiments.html#compose">自由構成</a>で作っても、<a href="01-experiments.html#templates">テンプレート</a>から始めても、同じ確定設定なら選べる形式は同じ。タスク、入出力の型と形、モデルの構造・演算、外部の前処理、変換器と利用先のバージョン、利用条件を照合する。</p>
+<p>例として、同じ画像分類モデルでラベルを「傷あり・正常」から「犬・猫」に変えても、ラベル名で対応形式を絞り込まない。再学習後のクラス順と出力の対応は改めて検査する。3クラスに変えた場合は出力次元も検査し直す。</p>
+<h3>タスクごとの付属情報と照合対象</h3>
+<table><thead><tr><th>採用元</th><th>別の環境で同じ入力を作り、結果を読むための条件</th></tr></thead><tbody>
+<tr><td><a href="06-text-classification.html#txtout">文章分類</a></td><td>文字TF-IDFの場合は正規化・文字の切り方・語彙順・IDFを固定する。ラベル順、全クラスのスコアと、指定した判定条件による結果を比べる。</td></tr>
+<tr><td><a href="05-image-classification.html#imgout">画像分類</a></td><td>向き、拡縮、余白、色の順序、画素の正規化とクラス順を合わせる。学習時のランダムな拡張は外し、同じ画素から得る全クラスのスコアと予測ラベルを照合する。</td></tr>
+<tr><td><a href="04-tabular.html#grid">表データ</a></td><td>列順・型・補完値・標準化を保存し、分類ではラベルとスコア、回帰では予測値と単位、k-meansでは保存した中心と割当先を照合する。元の訓練行を必要とする方式は持ち出し対象から外す。</td></tr>
+<tr><td><a href="07-time-series.html#tsout">時系列予測</a></td><td>対象値、系列、観測間隔、予測起点、窓幅、欠測処理と何ステップ先かを出力に記録する。未来の実績を使わず同じ対象時点の予測値を比べる。</td></tr>
+<tr><td><a href="02-whisper.html#artifact">Whisper</a></td><td>音声用の推論一式を使う。音声変換、語彙と復号条件を合わせ、同じ音声区間の出力を比較する。字幕は別に扱う。</td></tr>
+<tr><td><a href="03-llm.html#generate">小型GPT・LoRA</a></td><td>構造、語彙、生成条件を合わせる。LoRA差分には対応する基盤モデルの識別子とバージョンが必要。固定した入力から次の語のスコアを比べる。</td></tr>
+</tbody></table>
+</section>
+<section id="export">
+<div class="kicker">12.2 &nbsp; / &nbsp; EXPORT</div>
+<h2>採用した試行から書き出す</h2>
+<ol>
+<li><b>採用元を確認する。</b> 実験履歴で採用した試行とデータのバージョンを開き、出力形式と利用先を選ぶ。変換可否が不明なら「未検証」、必要な演算などが使えない場合は「非対応」と理由を示す。「対応済み」だけを実行できる。</li>
+<li><b>内容と保存先を確認する。</b> 必要なファイル、利用条件、容量、同名の出力を表示する。保存先の許可と空き容量を確認し、競合時は別名・取消・明示的な置換から選ぶ。</li>
+<li><b>一時出力を検査する。</b> <a href="08-sandbox.html#isolation">隔離した処理</a>には必要な入力と試行専用の一時出力だけを許可し、通信を禁止する。別の読み込み処理で推論用の一式を開き、固定入力の結果を照合する。SafeTensorsの重みは受け手のモデル構造に復元し、テンソル名・型・形状・値を出力元と照合する。言語モデルの推論環境が揃ったら、同じ入力で次のトークンのスコアも比べる。</li>
+<li><b>一式を確定する。</b> 書き込み直前に形式の適合、権限と競合を再確認し、検査を通った一式だけを確定する。中止・容量不足・不一致では採用元と既存出力を保ち、原因と再試行方法を示す。</li>
+</ol>
+<h3>共通の情報とモデルごとの付属物</h3>
+<p>全形式で、採用試行、形式とバージョン、必要な構成と利用条件を特定できるようにする。推論用には、入力から出力までのうちモデルの外で行う処理とその順序を記録する。例えば数値回帰なら列順と変換係数を渡し、文章分類用の語彙やしきい値は要求しない。</p>
+<h3>調味料OCRテンプレートからCore MLへ渡す例</h3>
+<table><thead><tr><th>ファイル例</th><th>役割</th></tr></thead><tbody>
+<tr><td><code>ProductLine.mlpackage</code></td><td>語彙数と同じ長さの数値ベクトルを受け、各ラベルのスコアを返す分類器。Xcodeのアプリターゲットに追加する。</td></tr>
+<tr><td><code>preprocess.json</code></td><td>文字の正規化手順、文字n-gramの長さ、語彙とIDF、特徴量の計算方法を保存する。</td></tr>
+<tr><td><code>manifest.json</code></td><td>形式バージョン、採用試行ID、モデルと前処理の対応、入出力名・型・形状、ラベル順、しきい値、変換条件、利用先の要件を記録する。</td></tr>
+</tbody></table>
+<p>推論用の一式に元画像、録音、教材本文、正解一覧、学習の再開状態を含めない。語彙には訓練文の一部が残り得るため、持ち出せる内容かを確認する。外部への自動公開は行わない。</p>
+<p>受け手は不足ファイル、未知のバージョン、モデルと前処理の組み違い、ラベル順の違いを推論前に検出する。変換方式と追加ランタイムの扱いは<a href="09-architecture.html#review">設計上の調査事項</a>とする。</p>
+</section>
+<section id="ios">
+<div class="kicker">12.3 &nbsp; / &nbsp; SWIFT SAMPLE</div>
+<h2>対応する構成をSwiftから使う</h2>
+<p>対象のOSと端末で対応を確認できたCore MLモデルと付属物をXcodeのアプリターゲットに追加する。Swiftはモデルが要求する入力と付属物を照合し、モデル外の前処理だけを順に適用する。出力の型とタスクに合う表示を選ぶ。必要な処理が端末にない場合は、不足項目を明示して推論を止める。</p>
+<table><thead><tr><th>構成の例</th><th>Swiftが行うこと</th></tr></thead><tbody>
+<tr><td>画像を花の種類に分類</td><td>採用時の設定で画像を整え、スコアとクラス順から候補を作る。文字認識も商品名のラベルも不要。</td></tr>
+<tr><td>表データから消費電力を回帰</td><td>指定された列順で数値を渡し、必要な逆変換をして単位付きで表示する。クラス順位は求めない。</td></tr>
+<tr><td>文章の各行を分類</td><td>行ごとに特徴量を作り、IDと全ラベルのスコアを返す。特定のラベルの行だけを推薦するかは利用側で決める。</td></tr>
+</tbody></table>
+<h3 id="ocr">テンプレート例　調味料のラベルから商品名を選ぶ</h3>
+<p>使用を許可された調味料のラベル画像から、文字列と正解の種類を行ごとに用意する。<a href="06-text-classification.html#txtprep">前処理と分割</a>では、正規化後の本文が同じで正解が異なる行を保留する。商品IDか正規化後の本文が共通する行は、間接的につながるものもまとめて訓練・検証・テストのいずれか一つに入れる。例えば「750 mL」で多数の商品がつながり、分割できない場合はデータ構成を見直す。</p>
+<p><a href="06-text-classification.html#txttrain">文章分類の手順</a>で訓練し、検証用の商品でモデルとしきい値を選ぶ。未使用のテスト商品で最終評価する。</p>
+<div class="steps"><div>Vision<small>行と位置を読む</small></div><div>Swift<small>文字を数値に変換</small></div><div>Core ML<small>行ごとに分類</small></div><div>候補の確認<small>人が選択・修正</small></div></div>
+<p>例えば「丸大豆」を2文字ずつ区切ると「丸大」「大豆」になる。Swiftでは保存した語彙の位置に、訓練時のIDFを使って計算した値を入れる。端末上の写真から語彙を作り直さない。</p>
+<table><thead><tr><th>読み取った行</th><th>推定した種類</th><th>商品名のスコア</th></tr></thead><tbody>
+<tr><td>山の蔵</td><td>メーカー名</td><td>0.12</td></tr>
+<tr style="background:#eaf1ff"><td>丸大豆しょうゆ</td><td>商品名</td><td><b>0.92　推薦</b></td></tr>
+<tr><td>750 mL</td><td>内容量</td><td>0.02</td></tr>
+<tr><td>国産大豆使用</td><td>宣伝文</td><td>0.06</td></tr>
+<tr><td>2027.12.31</td><td>日付</td><td>0.01</td></tr>
+</tbody></table>
+<p class="small">説明用の架空の例。しきい値は0.80とし、各行を独立に判定する。日付を賞味期限として確定する処理は含まない。</p>
+<p>各行で商品名が単独首位かつ丸め前のスコアが<a href="06-text-classification.html#txtrule">しきい値以上</a>なら推薦する。推薦行はスコアの高い順、行同士が同点なら読み取り順に並べる。特徴量がない行、種類が同率首位の行、しきい値未満の行は人の確認に回す。</p>
+<p class="note"><b>入力欄を変えるのは選んだときだけ。</b> 元画像の位置と文字を確認して選択した行を編集可能な商品名欄に入れる。推薦がなくても手入力と再撮影を選べる。推論失敗や取消では入力中の値を保ち、画像や認識した文字をログに残さない。</p>
+</section>
+<section id="verification">
+<div class="kicker">12.4 &nbsp; / &nbsp; VERIFICATION</div>
+<h2>変換による差と実機での負荷を測る</h2>
+<h3>同じ入力を使って工程ごとに照合する</h3>
+<p>固定入力ごとにIDを割り当て、採用元と利用先で前処理の結果、モデル出力、最終結果を順に確認する。<a href="#formats">タスクごとの照合対象</a>を先に決め、欠落、型や形の違い、非有限の数値を検出した場合は不合格とする。</p>
+<p>数値には変換前に項目ごとの絶対誤差の許容値を定める。すべての差の絶対値が許容値以下で、ラベル・割当先・対象時点など指定した離散的な結果が完全に一致すれば合格とする。不一致は入力ID・工程・差の大きさを記録する。</p>
+<h3>調味料OCRでの照合例</h3>
+<p>OCRの読み取り差が混ざらないよう、同じ行IDと固定文字列をRustの採用モデルとSwiftサンプルに渡す。正規化後の文字、特徴量、全ラベルのスコア、推薦順、要確認の判定を順に比べる。</p>
+<p>この例では推薦順や要確認の判定も一致することが条件になる。</p>
+<p class="note"><b>境界の例</b>　しきい値0.80、許容値0.001と仮定する。商品名が単独首位で0.8000から0.7999に変わった場合、差は0.0001でも推薦が消えるため不合格となる。</p>
+<h3>通信を切ったiPhoneで測る</h3>
+<p>機種、iOS、ビルド、計算ユニットの設定、モデル識別子とサイズ、入力件数、反復数を記録する。初回はモデルの読み込み開始から最初の結果まで、反復時は読み込み済みの状態で前処理から結果表示までを測る。</p>
+<p>初回時間と反復時の中央値・95パーセンタイルをミリ秒で、実行中のピークメモリをMiBで残す。固定入力を使う経路と、利用側の処理を含む経路を分けて測る。例えば調味料OCRでは、固定文字列を渡す場合と写真からVisionを通す場合を別々に記録する。実機で未測定の項目は未確認と記す。</p>
+<p><a href="11-acceptance.html#exportchecks">受け入れ条件 EXP-01〜06 を確認する →</a></p>
+<p class="small">形式と組み込みの参考　<a href="https://developer.apple.com/documentation/coreml/integrating-a-core-ml-model-into-your-app">Appleの組み込み例</a>、<a href="https://apple.github.io/coremltools/docs-guides/source/overview-coremltools.html">Core ML Tools</a>、<a href="https://onnx.ai/onnx/intro/concepts.html">ONNX</a>、<a href="https://huggingface.co/docs/safetensors/index">SafeTensors</a>。外部資料の閲覧には通信が必要です。</p>
+</section>
+<footer><a href="index.html">仕様書の目次</a><a href="#top">ページ上部へ ↑</a></footer></main></div></body></html>

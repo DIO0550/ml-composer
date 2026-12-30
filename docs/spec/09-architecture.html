@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>システム構成と開発範囲 ｜ ML Composer v0.7</title><style>
+<title>システム構成と開発範囲 ｜ ML Composer v0.8</title><style>
 *{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:#fafbfd;color:#172940;font:15px/1.82 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;--blue:#184dc6;--ink:#12233e;--muted:#52637b;--line:#dbe2ed;--paper:#fff;--tint:#edf3ff}
 a{color:var(--blue);text-underline-offset:4px;text-decoration-thickness:1px}
 .shell{display:grid;grid-template-columns:226px minmax(0,896px);gap:clamp(30px,5vw,88px);max-width:1330px;margin:auto;padding:0 4vw}
@@ -273,12 +273,23 @@ footer{display:flex;gap:12px;justify-content:space-between}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="dots-grid" patternUnits="userSpaceOnUse" width="60" height="60"><path d="M0 60V0H60" fill="none" stroke="#687a99" stroke-opacity=".22"/></pattern></defs></svg>
 <div class="shell">
 <aside><a href="index.html" class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1c51cb"/><path d="M5 24C18 24 15 12 31 12" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="11" cy="12" r="3.5" fill="#fff"/><circle cx="25" cy="24" r="3.5" fill="#ffb775"/></svg>ML Composer</a>
-<div class="kicker">DOCUMENTS</div><nav aria-label="仕様書の目次"><a href="index.html"><em>00</em>目次</a><a href="01-experiments.html"><em>01</em>実験管理</a><a href="02-whisper.html"><em>02</em>音声・Whisper</a><a href="03-llm.html"><em>03</em>言語モデル・LLM</a><a href="04-tabular.html"><em>04</em>表データ</a><a href="05-image-classification.html"><em>05</em>画像分類</a><a href="06-text-classification.html"><em>06</em>文章分類</a><a href="07-time-series.html"><em>07</em>時系列予測</a><a href="08-sandbox.html"><em>08</em>サンドボックス</a><a aria-current="page" href="09-architecture.html"><em>09</em>システム設計</a><a href="10-rust-results.html"><em>10</em>Rust実測結果</a><a href="11-acceptance.html"><em>11</em>受け入れ条件</a></nav><div class="asfoot">ML Composer 仕様書<br>v0.7　／　2026.12.27</div></aside><main id="top"><header><span class="kicker">ML COMPOSER　/　09</span><span class="tag">仕様書案　v0.7</span></header><h1>システム構成と開発範囲</h1><p class="lead">Tauri・Rust・SQLiteの役割と開発の順序を整理します。リポジトリ名、技術選定の前提、未決事項もここにまとめています。</p><div class="quick4"><a href="#engine">構成と開発順序</a><a href="#review">命名と未決事項</a><a href="08-sandbox.html#isolation">権限とリソース</a></div><section id="engine">
+<div class="kicker">DOCUMENTS</div><nav aria-label="仕様書の目次"><a href="index.html"><em>00</em>目次</a><a href="01-experiments.html"><em>01</em>実験管理</a><a href="02-whisper.html"><em>02</em>音声・Whisper</a><a href="03-llm.html"><em>03</em>言語モデル・LLM</a><a href="04-tabular.html"><em>04</em>表データ</a><a href="05-image-classification.html"><em>05</em>画像分類</a><a href="06-text-classification.html"><em>06</em>文章分類</a><a href="07-time-series.html"><em>07</em>時系列予測</a><a href="08-sandbox.html"><em>08</em>サンドボックス</a><a aria-current="page" href="09-architecture.html"><em>09</em>システム設計</a><a href="10-rust-results.html"><em>10</em>Rust実測結果</a><a href="11-acceptance.html"><em>11</em>受け入れ条件</a><a href="12-model-export.html"><em>12</em>モデルの書き出し</a></nav><div class="asfoot">ML Composer 仕様書<br>v0.8　／　2026.12.30</div></aside><main id="top"><header><span class="kicker">ML COMPOSER　/　09</span><span class="tag">仕様書案　v0.8</span></header><h1>システム構成と開発範囲</h1><p class="lead">Tauri・Rust・SQLiteの役割と開発の順序を整理します。リポジトリ名、技術選定の前提、未決事項もここにまとめています。</p><div class="quick4"><a href="#engine">構成と開発順序</a><a href="#review">命名と未決事項</a><a href="08-sandbox.html#isolation">権限とリソース</a></div><section id="engine">
 <div class="kicker">09.1 &nbsp; / &nbsp; SYSTEM DESIGN</div>
 <h2>ローカルで完結する構成</h2>
 <p>必要なモデルと実行環境をローカルに準備した後は、ネットワークを切った状態でも、サンプルの読み込みから学習、比較、履歴の再表示まで動く。学習データ・指標・ログの外部送信は行わない。</p>
 <div class="arch"><div><b>画面</b>React / TypeScript<br>設定・グラフ</div><span>↔</span><div><b>Rust</b>Tauri コマンドと通知<br>実行制御・権限確認</div><span>↔</span><div><b>ローカル保存</b>SQLite / ファイル<br>履歴・モデル</div></div>
 <div class="assume">⚠️仮定: A3　最初の動作確認は Apple Silicon 搭載の macOS で行う。UIはTauriとReact、表データの計算はRust。Windows・Linuxの配布時期は保留。</div>
+<h3 id="composition">一つの構成を二つの入口から作る</h3>
+<p>利用者は<a href="01-experiments.html#compose">自由に構成</a>するか、<a href="01-experiments.html#templates">テンプレート</a>の初期値を複製して始める。どちらでも同じ項目を編集し、同じ検査を通して実行する。テンプレート名を変えても計算結果は変わらない。</p>
+<div class="arch"><div><b>編集する</b>入力とタスク<br>モデルと評価条件</div><span>→</span><div><b>検査する</b>入出力と対応状況<br>権限と実行環境</div><span>→</span><div><b>試行を記録する</b>確定した設定<br>データと検証結果</div></div>
+<table><thead><tr><th>変更するもの</th><th>その変更で何が決まるか</th></tr></thead><tbody>
+<tr><td>データと列の役割</td><td>何を入力し、何を予測するかを定義する。画像や文章のグループ列は任意。部品IDや会話IDは指定例で、ラベルや特徴量として暗黙に流用しない。時系列は対象値、間隔、許容範囲を指定する。</td></tr>
+<tr><td>タスクと前処理</td><td>正解の有無、分割単位、特徴量の型と形を決める。訓練集合だけから前処理の値を求め、推論でも同じ値を使う。</td></tr>
+<tr><td>モデルと学習方法</td><td>入力の次元、出力の意味、更新対象から使える損失関数と最適化手法を絞る。例えばk近傍法では勾配更新の設定を送らない。</td></tr>
+<tr><td>評価と出力</td><td>分類のクラス順、回帰の単位などを使って指標の適合を判定する。学習・推論・変換は別々に可否を判定し、ある形式への書き出しが未検証でも、独立して利用できる機能は残す。</td></tr>
+</tbody></table>
+<p>選択が変わるたびに影響を受ける項目を検査し、無効な設定とその理由を表示する。以前の設定が使えない場合は実行対象から外し、必要な選び直しを示す。新しい手法を追加するときは入出力、許される設定、利用できる処理と検証条件を登録する。業務名で処理を分岐しない。</p>
+<p>実行直前にRust側で構成と環境を再検査する。試行には展開した設定、データのバージョン、分割、シード、実行条件を固定し、テンプレートを使った場合はその識別子とバージョンも由来として残す。後日テンプレートが変わっても、履歴はそのときの設定を表示する。再実行できない場合は該当項目を示し、履歴を保ったまま複製先で編集できる。<a href="11-acceptance.html#composechecks">構成の受け入れ条件へ</a>。</p>
 <h3>実装の分担案</h3>
 <table><thead><tr><th>領域</th><th>責務と候補</th></tr></thead><tbody>
 <tr><td>画面</td><td>Reactで入力と選択状態を扱い、EChartsで描画。計算した分類領域・数値はRustから受け取る。色だけに頼らず記号と数値を併記する。</td></tr>
@@ -297,7 +308,7 @@ footer{display:flex;gap:12px;justify-content:space-between}
 <article><div class="num">TABLE 2</div><h4>表データ版の完成範囲</h4><p>CSV、前処理、5手法、グリッド・ランダム探索、比較、停止、最終評価を揃える。データの分布・欠損・数値列の相関も確認できるようにする。</p></article>
 <article><div class="num">VOICE 1</div><h4>表データ版と並行して検証</h4><p>許諾済みの短い音声で、区間編集、基準となる文字起こし、1回の重み更新、保存、再読込、推論を通す。実機の最大メモリと所要時間を記録する。</p></article>
 <article><div class="num">VOICE 2</div><h4>音声版の完成範囲</h4><p>8画面をつなぎ、話者の分離、途中再開、同じ音声での比較、最終評価、モデルと字幕の出力まで確認する。</p></article>
-<article><div class="num">LANGUAGE</div><h4>言語モデル版の完成範囲</h4><p>実測に使った小型GPTとLoRAをRustの学習器に組み込む。入力検査、進捗、保存と読み直し、同じ質問への回答比較までを5画面でつなぐ。</p></article><article><div class="num">EXTENSIONS</div><h4>用途別の拡張</h4><p><a href="05-image-classification.html#imgdata">画像分類</a>は小型CNNまたは特徴抽出層の固定、<a href="06-text-classification.html#txtdata">文章分類</a>は文字のTF-IDFとロジスティック回帰、<a href="07-time-series.html#tsdata">時系列予測</a>は直近値とリッジ回帰を候補とする。いずれもRustでの学習・再読込と実データでの評価は未検証。</p></article><article><div class="num">NEXT</div><h4>実験の選択肢を増やす</h4><p>ランダムフォレスト、SVM、交差検証、探索の効率化、カテゴリ入力、JSON、特徴量の重要度、モデルの書き出しと予測実行を検討する。</p></article>
+<article><div class="num">LANGUAGE</div><h4>言語モデル版の完成範囲</h4><p>実測に使った小型GPTとLoRAをRustの学習器に組み込む。入力検査、進捗、保存と読み直し、同じ質問への回答比較までを5画面でつなぐ。</p></article><article><div class="num">EXTENSIONS</div><h4>組み合わせる手法を増やす</h4><p><a href="05-image-classification.html#imgdata">画像分類</a>は小型CNNまたは特徴抽出層の固定、<a href="06-text-classification.html#txtdata">文章分類</a>は文字のTF-IDFとロジスティック回帰、<a href="07-time-series.html#tsdata">時系列予測</a>は直近値とリッジ回帰を候補とする。いずれもRustでの学習・再読込と実データでの評価は未検証。</p></article><article><div class="num">NEXT</div><h4>実験の選択肢を増やす</h4><p>ランダムフォレスト、SVM、交差検証、探索の効率化、カテゴリ入力、JSON、特徴量の重要度、<a href="12-model-export.html">モデルの書き出し</a>と予測実行を検討する。</p></article>
 <article><div class="num">LATER</div><h4>深層学習に広げる</h4><p>Burnを候補に、層の編集、学習率・バッチサイズの探索、CNN、GPU計測、早期終了、Python・Rustコード出力を検討する。</p></article>
 </div>
 </section><section id="review">
@@ -312,10 +323,12 @@ footer{display:flex;gap:12px;justify-content:space-between}
 <h3>レビュー時に決めたいこと</h3>
 <p class="small">ここまでの案は議論用。対象範囲と実装方針を左右する6項目をまとめた。</p>
 <table><thead><tr><th>仮定</th><th>推奨案と確認方法</th></tr></thead><tbody>
-<tr><td>A1　入力</td><td>まず数値の表データに絞る。実際に使いたいCSVを1つ選び、文字列のカテゴリ列が予測に不可欠なら、カテゴリ変換を表データ版に移す。</td></tr>
+<tr><td>A1　入力</td><td>最初の表データの検証は数値列から始める。実際に使いたいCSVを1つ選び、文字列のカテゴリ列が予測に不可欠なら、カテゴリ変換を表データ版に移す。</td></tr>
 <tr><td>A2　保存</td><td>初期設定は元ファイルを参照する。ファイルを移動しても再実行したい場合は、プロジェクト内にコピーを保管する選択肢を検討する。</td></tr>
 <tr><td>A3　配布</td><td>最初はMacで実機検証する。表データ版の利用者にWindowsやLinuxのユーザーがいる場合は、対象OSと動作確認環境を増やす。</td></tr><tr><td>A4　音声</td><td>日本語の追加学習から始める。最初の録音に合わせて、専門語の表記と句読点の採点規則を決める。</td></tr><tr><td>A5　学習器</td><td>MacでRustの学習と再読込を検証し、必要メモリと処理時間で対象モデルを決める。</td></tr><tr><td>A6　隔離</td><td>MacのApp SandboxとXPCを優先する。試行間のアクセス拒否とMetal利用を実機で確認し、条件を満たした構成だけを有効にする。<a href="11-acceptance.html#sbchecks">検証項目へ</a></td></tr>
 </tbody></table>
+<h3>採用モデルを別の環境で使うには</h3>
+<p>Rust側で採用した試行を読み出し、隔離した変換処理に必要な情報だけを渡す。<a href="12-model-export.html#ios">Swiftでの推論</a>では、検証した組み合わせに対し、端末とMacの結果をタスクごとの基準で比べる。調味料の文字を分類する例はその一つ。変換方法と外部ランタイムの採否は、再現性・権限・配布条件を調べてから決める。</p>
 <h3>設計の参考</h3><p class="small">音声の技術候補と評価の参考　<a href="https://huggingface.co/openai/whisper-small">Whisper Small モデルカード</a>、<a href="https://huggingface.co/blog/fine-tune-whisper">音声認識の追加学習例</a>、<a href="https://huggingface.co/spaces/evaluate-metric/cer/blob/main/README.md">CERの定義</a>。参照した学習例はPythonで、今回のRust検証は別実装。</p>
 <p class="small"><a href="https://playground.tensorflow.org/">TensorFlow Playground</a> の設定と描画の連動、<a href="https://optuna.org/">Optuna</a> の探索と履歴、<a href="https://docs.wandb.ai/models/sweeps">W&amp;B Sweeps</a> の実験比較、<a href="https://orangedatamining.com/widget-catalog/evaluate/parameterfitter/">Orange</a> の設定値ごとの性能比較を参考にした。リンク先の閲覧時のみネット接続が必要。</p>
 </section><footer><a href="index.html">仕様書の目次</a><a href="#top">ページ上部へ ↑</a></footer></main></div></body></html>
