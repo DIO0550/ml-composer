@@ -11,6 +11,7 @@ export const ProjectPurposes = {
 /** 選択値と変更通知に共通の用途。 */
 export type ProjectPurpose = ValueOf<typeof ProjectPurposes>;
 
+// Object.values(ProjectPurposes) では Storybook が追加するメタデータまで候補に混ざる。
 const PurposeTiles = [
   {
     purpose: ProjectPurposes.Tabular,
