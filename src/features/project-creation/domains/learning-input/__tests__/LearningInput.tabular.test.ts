@@ -96,3 +96,7 @@ test("正解を複数割り当てると教師ありの候補だけに重複が�
     Clustering,
   ]);
 });
+
+test("数値特徴量が1列だけでもクラスタリングを選べる", () => {
+  expect(tabular({ 気温: Measurements.気温 })).toContainEqual(Clustering);
+});

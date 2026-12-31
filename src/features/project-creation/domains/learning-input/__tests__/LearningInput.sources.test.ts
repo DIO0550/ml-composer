@@ -166,3 +166,16 @@ test("話者IDだけでは録音と正解文の両方が足りない", () => {
     },
   ]);
 });
+
+test("録音と正解文が揃っても話者IDが日時型なら型違いを示す", () => {
+  const columns = {
+    ...Speech,
+    発言者: { role: "話者ID", kind: "日時" },
+  } as const;
+  expect(LearningInput.collectCandidates({ source: "音声", columns })).toEqual([
+    {
+      task: "文字起こし",
+      gaps: [{ reason: "型違い", role: "話者ID", expected: "ID" }],
+    },
+  ]);
+});
