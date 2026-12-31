@@ -168,7 +168,7 @@ const TaskRules: Readonly<Record<LearningSource, readonly TaskRule[]>> = {
  * @param expected タスクが要求する型
  * @returns 要求を満たすときに true
  */
-function matchesKind(
+function isCompatibleKind(
   kind: ColumnKind,
   expected: ColumnRequirement["expected"],
 ): boolean {
@@ -194,13 +194,16 @@ function collectGaps(
   if (assigned.length === 0) {
     return count === "任意" ? [] : [{ reason: "不足", role, expected }];
   }
-  const multiple = count !== "1列以上" && assigned.length > 1;
-  if (multiple) {
+
+  const exceedsColumnLimit = count !== "1列以上" && assigned.length > 1;
+  if (exceedsColumnLimit) {
     return [{ reason: "複数指定", role }];
   }
-  if (assigned.some((column) => !matchesKind(column.kind, expected))) {
+
+  if (assigned.some((column) => !isCompatibleKind(column.kind, expected))) {
     return [{ reason: "型違い", role, expected }];
   }
+
   return [];
 }
 
