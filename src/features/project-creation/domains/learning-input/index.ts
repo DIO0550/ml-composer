@@ -84,13 +84,139 @@ export type TaskCandidate = Readonly<{
   gaps: readonly TaskGap[];
 }>;
 
+type ColumnRequirement = Readonly<{
+  role: ColumnRole;
+  expected: ColumnKind | "ラベル" | "ID";
+  count: "1列以上" | "1列" | "任意";
+}>;
+
+type TaskRule = Readonly<{
+  task: LearningTask;
+  requirements: readonly ColumnRequirement[];
+}>;
+
+const NumericFeatures = {
+  role: "特徴量",
+  expected: "数値",
+  count: "1列以上",
+} as const;
+const TextBody = { role: "本文", expected: "文字列", count: "1列" } as const;
+const ClassLabel = { role: "正解", expected: "ラベル", count: "1列" } as const;
+const OptionalGroup = {
+  role: "グループ",
+  expected: "ID",
+  count: "任意",
+} as const;
+
+const TaskRules: Readonly<Record<LearningSource, readonly TaskRule[]>> = {
+  表データ: [
+    {
+      task: "2クラス分類",
+      requirements: [
+        NumericFeatures,
+        { role: "正解", expected: "二値ラベル", count: "1列" },
+      ],
+    },
+    {
+      task: "回帰",
+      requirements: [
+        NumericFeatures,
+        { role: "正解", expected: "数値", count: "1列" },
+      ],
+    },
+    { task: "クラスタリング", requirements: [NumericFeatures] },
+  ],
+  画像: [
+    {
+      task: "画像分類",
+      requirements: [
+        { role: "画像パス", expected: "画像パス", count: "1列" },
+        ClassLabel,
+        OptionalGroup,
+      ],
+    },
+  ],
+  文章: [
+    { task: "文章分類", requirements: [TextBody, ClassLabel, OptionalGroup] },
+    { task: "文章生成", requirements: [TextBody] },
+  ],
+  時系列: [
+    {
+      task: "時系列予測",
+      requirements: [
+        { role: "日時", expected: "日時", count: "1列" },
+        { role: "予測対象", expected: "数値", count: "1列" },
+        { role: "系列ID", expected: "ID", count: "任意" },
+      ],
+    },
+  ],
+  音声: [
+    {
+      task: "文字起こし",
+      requirements: [
+        { role: "録音", expected: "録音", count: "1列" },
+        { role: "正解文", expected: "文字列", count: "1列" },
+        { role: "話者ID", expected: "ID", count: "1列" },
+      ],
+    },
+  ],
+};
+
+/**
+ * 列の型が役割の要求を満たすかを調べる。
+ * @param kind 割り当てた列の型
+ * @param expected タスクが要求する型
+ * @returns 要求を満たすときに true
+ */
+function matchesKind(
+  kind: ColumnKind,
+  expected: ColumnRequirement["expected"],
+): boolean {
+  if (expected === "ラベル") {
+    return kind === "二値ラベル" || kind === "多クラスラベル";
+  }
+  if (expected === "ID") {
+    return kind === "数値" || kind === "文字列";
+  }
+  return kind === expected;
+}
+
+/**
+ * 一つの役割に割り当てた列の数と型を照合する。
+ * @param columns 現在の列の割り当て
+ * @returns 修正が必要な項目。条件を満たす場合は空配列
+ */
+function collectGaps(
+  columns: readonly LearningInput["columns"][string][],
+  { role, expected, count }: ColumnRequirement,
+): readonly TaskGap[] {
+  const assigned = columns.filter((column) => column.role === role);
+  if (assigned.length === 0) {
+    return count === "任意" ? [] : [{ reason: "不足", role, expected }];
+  }
+  const multiple = count !== "1列以上" && assigned.length > 1;
+  if (multiple) {
+    return [{ reason: "複数指定", role }];
+  }
+  if (assigned.some((column) => !matchesKind(column.kind, expected))) {
+    return [{ reason: "型違い", role, expected }];
+  }
+  return [];
+}
+
 export const LearningInput = {
   /**
    * 入力形式ごとの候補と各候補に足りない条件を返す。
-   * @param _input 入力の種類と現在の列の割り当て
+   * @param input 入力の種類と現在の列の割り当て
    * @returns タスクごとの候補
    */
-  collectCandidates(_input: LearningInput): readonly TaskCandidate[] {
-    return [];
+  collectCandidates(input: LearningInput): readonly TaskCandidate[] {
+    const columns = Object.values(input.columns);
+    return TaskRules[input.source].map(({ task, requirements }) => ({
+      task,
+      gaps: requirements.flatMap((requirement) =>
+        collectGaps(columns, requirement),
+      ),
+    }));
   },
 } as const;
