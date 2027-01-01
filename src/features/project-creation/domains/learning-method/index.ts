@@ -1,7 +1,12 @@
 import type { TwoOrMoreArray } from "@/types/TwoOrMoreArray";
 import type { ValueOf } from "@/types/ValueOf";
+import { Option } from "@/utils/option";
 import { Result } from "@/utils/result";
-import type { LearningInput, LearningTask, TaskGap } from "../learning-input";
+import {
+  LearningInput,
+  type LearningTask,
+  type TaskGap,
+} from "../learning-input";
 
 const Scaling = ["標準化", "最小最大変換", "なし"] as const;
 const Binary = {
@@ -184,35 +189,129 @@ export type TrainingError =
   | Readonly<{ status: "不適合"; reason: "候補外"; setting: Setting }>
   | Readonly<{ status: "未検証"; reason: "未検証の設定"; setting: Setting }>;
 
+/**
+ * 選択肢が一つしかない設定を識別する。
+ * @param values 手法に適合する候補
+ * @returns 候補が一つなら true
+ */
+function isFixed<T>(
+  values: readonly [T] | TwoOrMoreArray<T>,
+): values is readonly [T] {
+  return values.length === 1;
+}
+
+/**
+ * 候補の数から選択の余地を判定する。
+ * @param values 手法に適合する候補
+ * @returns 固定値または変更可能な候補
+ */
+function choice<T>(values: readonly [T] | TwoOrMoreArray<T>): Choice<T> {
+  if (isFixed(values)) {
+    return { status: "固定", values, reason: "単一候補" };
+  }
+  return { status: "変更可能", values, reason: "複数候補" };
+}
+
+const Settings = [
+  "preprocessing",
+  "training",
+  "loss",
+  "optimizer",
+  "metric",
+] as const satisfies readonly Setting[];
+
 export const LearningMethod = {
   /**
    * タスクと手法に応じた設定の候補を返す。
-   * @param _method 検査するタスクと手法
+   * @param method 検査するタスクと手法
    * @returns 設定ごとの候補、または選べない理由
    */
-  collectOptions(_method: LearningMethod): MethodOptions {
-    return { status: "未検証", reason: "未検証の手法" };
+  collectOptions(method: LearningMethod): MethodOptions {
+    const found = Option.fromNullable(
+      Object.values(Models).find((model) => model.model === method.model),
+    );
+    if (!Option.isSome(found)) {
+      return { status: "未検証", reason: "未検証の手法" };
+    }
+    const model = found.value;
+    if (model.task !== method.task) {
+      return { status: "不適合", reason: "タスク違い" };
+    }
+    return {
+      status: "適合",
+      preprocessing: choice(model.preprocessing),
+      training: choice(model.training),
+      loss:
+        model.loss.length === 0
+          ? { status: "対象外", reason: "損失なし" }
+          : choice(model.loss),
+      optimizer:
+        model.optimizer.length === 0
+          ? { status: "対象外", reason: "勾配更新なし" }
+          : choice(model.optimizer),
+      metric: choice(model.metric),
+    };
   },
   /**
    * 入力と各設定を照合して学習条件を組み立てる。
-   * @param _method 選択したタスクと手法
-   * @param _input 列の役割と型を割り当てた入力
-   * @param _selection 検査前の設定
+   * @param method 選択したタスクと手法
+   * @param input 列の役割と型を割り当てた入力
+   * @param selection 検査前の設定
    * @returns 適合した学習条件、または学習を止める理由
    */
   toTrainingPlan(
-    _method: LearningMethod,
-    _input: LearningInput,
-    _selection: TrainingSelection,
+    method: LearningMethod,
+    input: LearningInput,
+    selection: TrainingSelection,
   ): Result<TrainingPlan, TrainingError> {
+    const options = LearningMethod.collectOptions(method);
+    if (options.status !== "適合") {
+      return Result.err(options);
+    }
+    const candidate = Option.fromNullable(
+      LearningInput.collectCandidates(input).find(
+        ({ task }) => task === method.task,
+      ),
+    );
+    if (!Option.isSome(candidate)) {
+      return Result.err({ status: "不適合", reason: "入力形式違い" });
+    }
+    const { gaps } = candidate.value;
+    if (gaps.length > 0) {
+      return Result.err({ status: "不適合", reason: "列の不備", gaps });
+    }
+
+    const mismatch = Option.fromNullable(
+      Settings.find((setting) => {
+        const option = options[setting];
+        if (option.status === "対象外") {
+          return false;
+        }
+        return !option.values.some((value) => value === selection[setting]);
+      }),
+    );
+    if (Option.isSome(mismatch)) {
+      const setting = mismatch.value;
+      if (selection[setting] === "未検証") {
+        return Result.err({
+          status: "未検証",
+          reason: "未検証の設定",
+          setting,
+        });
+      }
+      return Result.err({ status: "不適合", reason: "候補外", setting });
+    }
+
     return Result.ok({
-      task: "回帰",
-      model: "線形回帰",
-      preprocessing: "なし",
-      training: "係数を学習",
-      loss: "平均二乗誤差",
-      optimizer: "勾配降下法",
-      metric: "RMSE",
-    });
+      task: method.task,
+      model: method.model,
+      preprocessing: selection.preprocessing,
+      training: selection.training,
+      metric: selection.metric,
+      ...(options.loss.status === "対象外" ? {} : { loss: selection.loss }),
+      ...(options.optimizer.status === "対象外"
+        ? {}
+        : { optimizer: selection.optimizer }),
+    } as TrainingPlan);
   },
 } as const;
