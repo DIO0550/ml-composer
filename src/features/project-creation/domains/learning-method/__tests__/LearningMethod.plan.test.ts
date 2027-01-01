@@ -164,3 +164,20 @@ test("二値の正解列がない表では不足した役割が分かる", () =>
     }),
   );
 });
+
+test("正解列のない表のk-meansではクラスタ内二乗和を残し以前の最適化だけを除く", () => {
+  const method = { task: "クラスタリング", model: "k-means" } as const;
+  const settings = {
+    preprocessing: "標準化",
+    training: "中心の反復更新",
+    loss: "クラスタ内二乗和",
+    metric: "シルエット係数",
+  } as const;
+  expect(
+    LearningMethod.toTrainingPlan(
+      method,
+      { source: "表データ", columns: Features },
+      { ...settings, optimizer: "勾配降下法" },
+    ),
+  ).toStrictEqual(Result.ok({ ...method, ...settings }));
+});
