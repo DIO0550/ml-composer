@@ -129,3 +129,196 @@ test("利用者データ・権限・由来を実行設定に含めない", () =>
     LearningDraft.toExecutionSettings(Manual),
   );
 });
+
+test("対象ラベルに付随する権限とサンプルは実行設定に含めない", () => {
+  const draft = LearningDraft.fromTemplate("inspection");
+  const targetLabel = {
+    ...Option.some("傷あり"),
+    permissions: ["read"],
+    sample: "検査画像",
+  };
+  const previous = Object.assign({}, draft, { targetLabel });
+  expect(
+    Result.unwrap(LearningDraft.toExecutionSettings(previous)).targetLabel,
+  ).toStrictEqual(Option.some("傷あり"));
+});
+
+test("近傍数を変更しても二値ラベルを保ち、損失と最適化を渡さない", () => {
+  const draft = LearningDraft.fromTemplate("neighbors");
+  const edited = Object.assign({}, draft, { k: 7 });
+  const settings = Result.unwrap(LearningDraft.toExecutionSettings(edited));
+  expect(settings).toMatchObject({ k: 7, labels: ["A", "B"] });
+  expect(settings).not.toHaveProperty("loss");
+  expect(settings).not.toHaveProperty("optimizer");
+});
+
+test("販売予測を時間単位で負値も扱う設定に変更できる", () => {
+  const draft = LearningDraft.fromTemplate("sales");
+  const conditions = { interval: "hour", range: "signed" } as const;
+  const edited = Object.assign({}, draft, conditions);
+  expect(
+    Result.unwrap(LearningDraft.toExecutionSettings(edited)),
+  ).toMatchObject(conditions);
+});
+
+test("部品検査の正解列は二値ラベルで始まる", () => {
+  const { input } = LearningDraft.fromTemplate("inspection");
+  expect(input.columns.label).toEqual({ role: "target", kind: "binaryLabel" });
+});
+
+test("部品検査を花3種の分類に変更すると新しい対象ラベルで評価する", () => {
+  const draft = LearningDraft.fromTemplate("inspection");
+  const { columns } = draft.input;
+  const edited = Object.assign({}, draft, {
+    input: {
+      ...draft.input,
+      columns: {
+        ...columns,
+        label: { ...columns.label, kind: "multiclassLabel" },
+      },
+    },
+    labels: ["バラ", "ユリ", "キク"],
+    targetLabel: Option.some("バラ"),
+  } as const);
+  expect(
+    Result.unwrap(LearningDraft.toExecutionSettings(edited)).targetLabel,
+  ).toStrictEqual(Option.some("バラ"));
+});
+
+test("問い合わせの正解列がなければ不足する役割と型を返す", () => {
+  const { text, thread_id } = Manual.input.columns;
+  const input = { ...Manual.input, columns: { text, thread_id } };
+  expect(LearningDraft.toExecutionSettings({ ...Manual, input })).toEqual(
+    Result.err({
+      status: "incompatible",
+      reason: "invalidColumns",
+      gaps: [{ reason: "missing", role: "target", expected: "label" }],
+    }),
+  );
+});
+
+test.each([
+  "inspection",
+  "inquiry",
+] as const)("%sはグループ列の有無と分割方針が一致する場合だけ実行できる", (template) => {
+  const draft = LearningDraft.fromTemplate(template);
+  const columns = Object.fromEntries(
+    Object.entries(draft.input.columns).filter(
+      ([, column]) => column.role !== "group",
+    ),
+  );
+  const ungrouped = { ...draft, input: { ...draft.input, columns } };
+  const duplicateOnly = { split: "duplicates" } as const;
+  const error = Result.err({
+    status: "incompatible",
+    reason: "groupSplitMismatch",
+  });
+  expect(Result.unwrap(LearningDraft.toExecutionSettings(draft)).split).toBe(
+    "groupWithDuplicates",
+  );
+  expect(
+    LearningDraft.toExecutionSettings(Object.assign({}, draft, duplicateOnly)),
+  ).toEqual(error);
+  expect(LearningDraft.toExecutionSettings(ungrouped)).toEqual(error);
+  expect(
+    Result.unwrap(
+      LearningDraft.toExecutionSettings(
+        Object.assign({}, ungrouped, duplicateOnly),
+      ),
+    ).split,
+  ).toBe("duplicates");
+});
+
+test.each([
+  Option.none,
+  Option.some("未知"),
+])("対象クラスの再現率では未指定か候補外のラベルを拒否する（%j）", (targetLabel) => {
+  const draft = LearningDraft.fromTemplate("inspection");
+  const edited = Object.assign({}, draft, { targetLabel });
+  expect(LearningDraft.toExecutionSettings(edited)).toEqual(
+    Result.err({ status: "incompatible", reason: "invalidTargetLabel" }),
+  );
+});
+
+test("画像分類でマクロF1を使う場合は対象ラベルを省略できる", () => {
+  const draft = LearningDraft.fromTemplate("inspection");
+  const edited = Object.assign({}, draft, {
+    targetLabel: Option.none,
+    selection: { ...draft.selection, metric: "macroF1" } as const,
+  });
+  expect(Result.unwrap(LearningDraft.toExecutionSettings(edited)).metric).toBe(
+    "macroF1",
+  );
+});
+
+test.each([
+  0,
+  -1,
+  2,
+  1.5,
+  Number.NaN,
+  Number.POSITIVE_INFINITY,
+  Number.MAX_SAFE_INTEGER + 1,
+])("正の奇数の安全な整数ではない近傍数 %s を拒否する", (k) => {
+  const draft = LearningDraft.fromTemplate("neighbors");
+  expect(
+    LearningDraft.toExecutionSettings(Object.assign({}, draft, { k })),
+  ).toEqual(
+    Result.err({ status: "incompatible", reason: "invalidNeighborCount" }),
+  );
+});
+
+test("近傍数の最小値1を受け入れる", () => {
+  const draft = LearningDraft.fromTemplate("neighbors");
+  const edited = Object.assign({}, draft, { k: 1 });
+  expect(Result.unwrap(LearningDraft.toExecutionSettings(edited)).k).toBe(1);
+});
+
+test.each([
+  { template: "neighbors", labels: ["", "A"] },
+  { template: "neighbors", labels: ["A", "A"] },
+  { template: "inspection", labels: ["　", "傷あり"] },
+  { template: "inspection", labels: ["傷あり ", "傷あり"] },
+] as const)("$template は前後の空白を除いたラベルが空欄または重複なら拒否する（$labels）", ({
+  template,
+  labels,
+}) => {
+  const draft = LearningDraft.fromTemplate(template);
+  const edited = Object.assign({}, draft, { labels });
+  expect(LearningDraft.toExecutionSettings(edited)).toEqual(
+    Result.err({ status: "incompatible", reason: "invalidClassLabels" }),
+  );
+});
+
+test.each([
+  ["配送", "　", "返品"],
+  ["配送", "請求", " 配送 "],
+] as const)("自由構成の文章分類で空欄と重複を拒否する（%s、%s、%s）", (...labels) => {
+  expect(LearningDraft.toExecutionSettings({ ...Manual, labels })).toEqual(
+    Result.err({ status: "incompatible", reason: "invalidClassLabels" }),
+  );
+});
+
+test("画像分類のラベルと再現率の対象は前後の空白を除いて照合する", () => {
+  const draft = LearningDraft.fromTemplate("inspection");
+  const edited = Object.assign({}, draft, {
+    labels: [" 正常", "傷あり　"] as const,
+    targetLabel: Option.some(" 傷あり "),
+  });
+  expect(LearningDraft.toExecutionSettings(edited)).toStrictEqual(
+    LearningDraft.toExecutionSettings(draft),
+  );
+  expect(edited.labels).toEqual([" 正常", "傷あり　"]);
+});
+
+test.each([
+  "macroF1",
+  "accuracy",
+] as const)("再現率から%sに切り替えると実行設定から対象ラベルを外す", (metric) => {
+  const draft = LearningDraft.fromTemplate("inspection");
+  const edited = { ...draft, selection: { ...draft.selection, metric } };
+  expect(
+    Result.unwrap(LearningDraft.toExecutionSettings(edited)).targetLabel,
+  ).toStrictEqual(Option.none);
+  expect(edited.targetLabel).toStrictEqual(Option.some("傷あり"));
+});

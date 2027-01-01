@@ -164,3 +164,11 @@ test("5種類の選択肢にはそれぞれの入力例が説明として関連�
     );
   }
 });
+
+test("表データの文字をクリックすると表データだけが一度通知される", async () => {
+  const { received } = setup("audio");
+
+  await userEvent.click(screen.getByText("表データ"));
+
+  expect(received).toEqual(["tabular"]);
+});

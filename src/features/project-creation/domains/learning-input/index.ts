@@ -1,4 +1,17 @@
 import type { ValueOf } from "@/types/ValueOf";
+import {
+  ColumnAssignment,
+  type ColumnRequirement,
+  type TaskGap,
+} from "../column-assignment";
+
+export {
+  type ColumnKind,
+  ColumnKinds,
+  type ColumnRole,
+  ColumnRoles,
+  type TaskGap,
+} from "../column-assignment";
 
 /** 学習に使う入力の種類。 */
 export const LearningSources = {
@@ -27,67 +40,16 @@ export const LearningTasks = {
 /** 列の割り当てを照合する対象。 */
 export type LearningTask = ValueOf<typeof LearningTasks>;
 
-/** 一つの列に割り当てる役割。 */
-export const ColumnRoles = {
-  Unassigned: "unassigned",
-  Identifier: "identifier",
-  Feature: "feature",
-  Target: "target",
-  Body: "body",
-  ImagePath: "imagePath",
-  Group: "group",
-  Timestamp: "timestamp",
-  ForecastTarget: "forecastTarget",
-  SeriesId: "seriesId",
-  Recording: "recording",
-  Transcript: "transcript",
-  SpeakerId: "speakerId",
-} as const;
-
-/** 列に指定した用途。未割当も区別する。 */
-export type ColumnRole = ValueOf<typeof ColumnRoles>;
-
-/** 元データの検査で区別した列の型。 */
-export const ColumnKinds = {
-  Numeric: "numeric",
-  BinaryLabel: "binaryLabel",
-  MulticlassLabel: "multiclassLabel",
-  Text: "text",
-  Timestamp: "timestamp",
-  ImagePath: "imagePath",
-  Recording: "recording",
-} as const;
-
-/** 役割との適合を調べるための列の型。 */
-export type ColumnKind = ValueOf<typeof ColumnKinds>;
-
 /** 入力の種類と列識別子ごとの役割・型。 */
 export type LearningInput = Readonly<{
   source: LearningSource;
-  columns: Readonly<
-    Record<string, Readonly<{ role: ColumnRole; kind: ColumnKind }>>
-  >;
+  columns: ColumnAssignment;
 }>;
-
-/** タスクを選ぶために修正が必要な役割とその理由。 */
-export type TaskGap =
-  | Readonly<{
-      reason: "missing" | "typeMismatch";
-      role: ColumnRole;
-      expected: ColumnKind | "label" | "id";
-    }>
-  | Readonly<{ reason: "multiple"; role: ColumnRole }>;
 
 /** 入力形式に対応するタスク。解消すべき項目が空なら選択できる。 */
 export type TaskCandidate = Readonly<{
   task: LearningTask;
   gaps: readonly TaskGap[];
-}>;
-
-type ColumnRequirement = Readonly<{
-  role: ColumnRole;
-  expected: ColumnKind | "label" | "id";
-  count: "oneOrMore" | "one" | "optional";
 }>;
 
 type TaskRule = Readonly<{
@@ -165,52 +127,24 @@ const TaskRules: Readonly<Record<LearningSource, readonly TaskRule[]>> = {
   ],
 };
 
-/**
- * 列の型が役割の要求を満たすかを調べる。
- * @param kind 割り当てた列の型
- * @param expected タスクが要求する型
- * @returns 要求を満たすときに true
- */
-function isCompatibleKind(
-  kind: ColumnKind,
-  expected: ColumnRequirement["expected"],
-): boolean {
-  if (expected === "label") {
-    return kind === "binaryLabel" || kind === "multiclassLabel";
-  }
-  if (expected === "id") {
-    return kind === "numeric" || kind === "text";
-  }
-  return kind === expected;
-}
-
-/**
- * 一つの役割に割り当てた列の数と型を照合する。
- * @param columns 現在の列の割り当て
- * @returns 修正が必要な項目。条件を満たす場合は空配列
- */
-function collectGaps(
-  columns: readonly LearningInput["columns"][string][],
-  { role, expected, count }: ColumnRequirement,
-): readonly TaskGap[] {
-  const assigned = columns.filter((column) => column.role === role);
-  if (assigned.length === 0) {
-    return count === "optional" ? [] : [{ reason: "missing", role, expected }];
-  }
-
-  const exceedsColumnLimit = count !== "oneOrMore" && assigned.length > 1;
-  if (exceedsColumnLimit) {
-    return [{ reason: "multiple", role }];
-  }
-
-  if (assigned.some((column) => !isCompatibleKind(column.kind, expected))) {
-    return [{ reason: "typeMismatch", role, expected }];
-  }
-
-  return [];
-}
-
 export const LearningInput = {
+  /**
+   * 入力形式と列の割り当てを組み合わせる。
+   * @param source 入力の種類
+   * @param columns 列識別子ごとの役割と型
+   * @returns 学習に使う情報に絞った入力
+   */
+  create(source: LearningSource, columns: ColumnAssignment): LearningInput {
+    return { source, columns: ColumnAssignment.create(columns) };
+  },
+  /**
+   * グループ単位の分割に使う列があるかを調べる。
+   * @param input 学習に使う入力
+   * @returns グループの役割が割り当てられていれば true
+   */
+  hasGroup(input: LearningInput): boolean {
+    return Object.values(input.columns).some(({ role }) => role === "group");
+  },
   /**
    * 入力形式ごとの候補と各候補に足りない条件を返す。
    * @param input 入力の種類と現在の列の割り当て
@@ -220,9 +154,7 @@ export const LearningInput = {
     const columns = Object.values(input.columns);
     return TaskRules[input.source].map(({ task, requirements }) => ({
       task,
-      gaps: requirements.flatMap((requirement) =>
-        collectGaps(columns, requirement),
-      ),
+      gaps: ColumnAssignment.collectGaps(columns, requirements),
     }));
   },
 } as const;

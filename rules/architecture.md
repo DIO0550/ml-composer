@@ -23,6 +23,7 @@ src/
 features/<feature-name>/
   features/    # この feature からしか使われない子 feature（深さは 2 段まで）
   domains/     # この feature 固有のドメインオブジェクト
+  presentation/ # ドメインの識別子に対応する表示名やメッセージ
   components/  # この feature 固有の UI
   hooks/       # この feature 固有のフック
   utils/       # この feature 固有のユーティリティ
@@ -104,15 +105,14 @@ features/<feature-name>/
 
 ## 依存方向のルール（必須要件）
 
-```
-app → features → services → domains
-```
+`app → features → services → domains`
 
 - `src/domains/<カテゴリ>/<x>/` はカテゴリの向きに従い一方向で他 domain を import 可（循環禁止）。`services/` `features/` React・ファイル API への依存は禁止
 - **domains から infra への import は `__tests__/` 内のみ許可**（プロダクションコードは 0 件。外部の語彙は境界 `infra/` でドメインの語彙へ詰め替える）
 - `src/services/` は `src/domains/`・`src/types/`・`src/utils/` のみ import 可。React・ファイル API への依存は禁止
 - `features/<x>/` は自 feature 内部、`src/services/`、`src/domains/`、横断層（`components/` `hooks/` `infra/` `utils/` `types/`）を import 可。他 feature は**公開 API（`index.ts`）経由で親から直下の子のみ**（→ `rules/consistency.md`「feature の構成とネスト」）
 - `features/<x>/domains/` は `src/domains/` を import 可、他 feature の `domains/` への直接 import は禁止
+- 表示文言の依存方向は feature 内の `components/ → presentation/ → domains/`。表示側でドメインの型ごとに日本語の対応表を作り、`satisfies Record<識別子の型, string>` 等で網羅する。テストを含めドメインから表示側を参照しない
 - `app/` はロジックを持たず、`features/` の呼び出しとルーティング・Provider の組み立てのみを行う
 - `components/` `hooks/` `utils/` `types/` は `domains/` `services/` `features/` を import 禁止（ドメイン知識の流入禁止）
 - `infra/` は外部ライブラリ・`src/types/`・`src/utils/`・`src/domains/` を import 可。`services/` `features/` `components/` `hooks/` への依存と複数ドメインのオーケストレーションは禁止
