@@ -2,11 +2,11 @@ import type { ValueOf } from "@/types/ValueOf";
 
 /** 学習に使う入力の種類。 */
 export const LearningSources = {
-  Tabular: "表データ",
-  Image: "画像",
-  Text: "文章",
-  TimeSeries: "時系列",
-  Audio: "音声",
+  Tabular: "tabular",
+  Image: "image",
+  Text: "text",
+  TimeSeries: "timeSeries",
+  Audio: "audio",
 } as const;
 
 /** 候補の範囲を決める入力形式。 */
@@ -14,14 +14,14 @@ export type LearningSource = ValueOf<typeof LearningSources>;
 
 /** 入力から選ぶ学習タスク。 */
 export const LearningTasks = {
-  BinaryClassification: "2クラス分類",
-  Regression: "回帰",
-  Clustering: "クラスタリング",
-  ImageClassification: "画像分類",
-  TextClassification: "文章分類",
-  TextGeneration: "文章生成",
-  Forecasting: "時系列予測",
-  Transcription: "文字起こし",
+  BinaryClassification: "binaryClassification",
+  Regression: "regression",
+  Clustering: "clustering",
+  ImageClassification: "imageClassification",
+  TextClassification: "textClassification",
+  TextGeneration: "textGeneration",
+  Forecasting: "forecasting",
+  Transcription: "transcription",
 } as const;
 
 /** 列の割り当てを照合する対象。 */
@@ -29,19 +29,19 @@ export type LearningTask = ValueOf<typeof LearningTasks>;
 
 /** 一つの列に割り当てる役割。 */
 export const ColumnRoles = {
-  Unassigned: "未割当",
-  Identifier: "識別子",
-  Feature: "特徴量",
-  Target: "正解",
-  Body: "本文",
-  ImagePath: "画像パス",
-  Group: "グループ",
-  Timestamp: "日時",
-  ForecastTarget: "予測対象",
-  SeriesId: "系列ID",
-  Recording: "録音",
-  Transcript: "正解文",
-  SpeakerId: "話者ID",
+  Unassigned: "unassigned",
+  Identifier: "identifier",
+  Feature: "feature",
+  Target: "target",
+  Body: "body",
+  ImagePath: "imagePath",
+  Group: "group",
+  Timestamp: "timestamp",
+  ForecastTarget: "forecastTarget",
+  SeriesId: "seriesId",
+  Recording: "recording",
+  Transcript: "transcript",
+  SpeakerId: "speakerId",
 } as const;
 
 /** 列に指定した用途。未割当も区別する。 */
@@ -49,13 +49,13 @@ export type ColumnRole = ValueOf<typeof ColumnRoles>;
 
 /** 元データの検査で区別した列の型。 */
 export const ColumnKinds = {
-  Numeric: "数値",
-  BinaryLabel: "二値ラベル",
-  MulticlassLabel: "多クラスラベル",
-  Text: "文字列",
-  Timestamp: "日時",
-  ImagePath: "画像パス",
-  Recording: "録音",
+  Numeric: "numeric",
+  BinaryLabel: "binaryLabel",
+  MulticlassLabel: "multiclassLabel",
+  Text: "text",
+  Timestamp: "timestamp",
+  ImagePath: "imagePath",
+  Recording: "recording",
 } as const;
 
 /** 役割との適合を調べるための列の型。 */
@@ -72,11 +72,11 @@ export type LearningInput = Readonly<{
 /** タスクを選ぶために修正が必要な役割とその理由。 */
 export type TaskGap =
   | Readonly<{
-      reason: "不足" | "型違い";
+      reason: "missing" | "typeMismatch";
       role: ColumnRole;
-      expected: ColumnKind | "ラベル" | "ID";
+      expected: ColumnKind | "label" | "id";
     }>
-  | Readonly<{ reason: "複数指定"; role: ColumnRole }>;
+  | Readonly<{ reason: "multiple"; role: ColumnRole }>;
 
 /** 入力形式に対応するタスク。解消すべき項目が空なら選択できる。 */
 export type TaskCandidate = Readonly<{
@@ -86,8 +86,8 @@ export type TaskCandidate = Readonly<{
 
 type ColumnRequirement = Readonly<{
   role: ColumnRole;
-  expected: ColumnKind | "ラベル" | "ID";
-  count: "1列以上" | "1列" | "任意";
+  expected: ColumnKind | "label" | "id";
+  count: "oneOrMore" | "one" | "optional";
 }>;
 
 type TaskRule = Readonly<{
@@ -96,67 +96,70 @@ type TaskRule = Readonly<{
 }>;
 
 const NumericFeatures = {
-  role: "特徴量",
-  expected: "数値",
-  count: "1列以上",
+  role: "feature",
+  expected: "numeric",
+  count: "oneOrMore",
 } as const;
-const TextBody = { role: "本文", expected: "文字列", count: "1列" } as const;
-const ClassLabel = { role: "正解", expected: "ラベル", count: "1列" } as const;
+const TextBody = { role: "body", expected: "text", count: "one" } as const;
+const ClassLabel = { role: "target", expected: "label", count: "one" } as const;
 const OptionalGroup = {
-  role: "グループ",
-  expected: "ID",
-  count: "任意",
+  role: "group",
+  expected: "id",
+  count: "optional",
 } as const;
 
 const TaskRules: Readonly<Record<LearningSource, readonly TaskRule[]>> = {
-  表データ: [
+  tabular: [
     {
-      task: "2クラス分類",
+      task: "binaryClassification",
       requirements: [
         NumericFeatures,
-        { role: "正解", expected: "二値ラベル", count: "1列" },
+        { role: "target", expected: "binaryLabel", count: "one" },
       ],
     },
     {
-      task: "回帰",
+      task: "regression",
       requirements: [
         NumericFeatures,
-        { role: "正解", expected: "数値", count: "1列" },
+        { role: "target", expected: "numeric", count: "one" },
       ],
     },
-    { task: "クラスタリング", requirements: [NumericFeatures] },
+    { task: "clustering", requirements: [NumericFeatures] },
   ],
-  画像: [
+  image: [
     {
-      task: "画像分類",
+      task: "imageClassification",
       requirements: [
-        { role: "画像パス", expected: "画像パス", count: "1列" },
+        { role: "imagePath", expected: "imagePath", count: "one" },
         ClassLabel,
         OptionalGroup,
       ],
     },
   ],
-  文章: [
-    { task: "文章分類", requirements: [TextBody, ClassLabel, OptionalGroup] },
-    { task: "文章生成", requirements: [TextBody] },
-  ],
-  時系列: [
+  text: [
     {
-      task: "時系列予測",
+      task: "textClassification",
+      requirements: [TextBody, ClassLabel, OptionalGroup],
+    },
+    { task: "textGeneration", requirements: [TextBody] },
+  ],
+  timeSeries: [
+    {
+      task: "forecasting",
       requirements: [
-        { role: "日時", expected: "日時", count: "1列" },
-        { role: "予測対象", expected: "数値", count: "1列" },
-        { role: "系列ID", expected: "ID", count: "任意" },
+        { role: "timestamp", expected: "timestamp", count: "one" },
+        { role: "forecastTarget", expected: "numeric", count: "one" },
+        { role: "seriesId", expected: "id", count: "optional" },
       ],
     },
   ],
-  音声: [
+  audio: [
     {
-      task: "文字起こし",
+      task: "transcription",
       requirements: [
-        { role: "録音", expected: "録音", count: "1列" },
-        { role: "正解文", expected: "文字列", count: "1列" },
-        { role: "話者ID", expected: "ID", count: "1列" },
+        { role: "recording", expected: "recording", count: "one" },
+        { role: "transcript", expected: "text", count: "one" },
+        { role: "speakerId", expected: "id", count: "one" },
       ],
     },
   ],
@@ -172,11 +175,11 @@ function isCompatibleKind(
   kind: ColumnKind,
   expected: ColumnRequirement["expected"],
 ): boolean {
-  if (expected === "ラベル") {
-    return kind === "二値ラベル" || kind === "多クラスラベル";
+  if (expected === "label") {
+    return kind === "binaryLabel" || kind === "multiclassLabel";
   }
-  if (expected === "ID") {
-    return kind === "数値" || kind === "文字列";
+  if (expected === "id") {
+    return kind === "numeric" || kind === "text";
   }
   return kind === expected;
 }
@@ -192,16 +195,16 @@ function collectGaps(
 ): readonly TaskGap[] {
   const assigned = columns.filter((column) => column.role === role);
   if (assigned.length === 0) {
-    return count === "任意" ? [] : [{ reason: "不足", role, expected }];
+    return count === "optional" ? [] : [{ reason: "missing", role, expected }];
   }
 
-  const exceedsColumnLimit = count !== "1列以上" && assigned.length > 1;
+  const exceedsColumnLimit = count !== "oneOrMore" && assigned.length > 1;
   if (exceedsColumnLimit) {
-    return [{ reason: "複数指定", role }];
+    return [{ reason: "multiple", role }];
   }
 
   if (assigned.some((column) => !isCompatibleKind(column.kind, expected))) {
-    return [{ reason: "型違い", role, expected }];
+    return [{ reason: "typeMismatch", role, expected }];
   }
 
   return [];

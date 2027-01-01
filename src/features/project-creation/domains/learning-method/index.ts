@@ -10,123 +10,123 @@ import {
   type TaskGap,
 } from "../learning-input";
 
-const Scaling = ["標準化", "最小最大変換", "なし"] as const;
+const Scaling = ["standardize", "minMax", "none"] as const;
 const Binary = {
-  task: "2クラス分類",
+  task: "binaryClassification",
   preprocessing: Scaling,
-  metric: ["正解率", "F1"],
+  metric: ["accuracy", "f1"],
 } as const;
 const Coefficients = {
-  training: ["係数を学習"],
-  optimizer: ["勾配降下法"],
+  training: ["fitCoefficients"],
+  optimizer: ["gradientDescent"],
 } as const;
 const Gradient = {
-  loss: ["交差エントロピー"],
-  optimizer: ["SGD", "Adam"],
+  loss: ["crossEntropy"],
+  optimizer: ["sgd", "adam"],
 } as const;
 const ImageClassification = {
   ...Gradient,
-  task: "画像分類",
-  preprocessing: ["拡縮・余白・正規化"],
-  metric: ["マクロF1", "対象クラスの再現率", "正解率"],
+  task: "imageClassification",
+  preprocessing: ["resizePadNormalize"],
+  metric: ["macroF1", "targetRecall", "accuracy"],
 } as const;
 const Generation = {
   ...Gradient,
-  task: "文章生成",
-  metric: ["検証損失", "Perplexity"],
+  task: "textGeneration",
+  metric: ["validationLoss", "perplexity"],
 } as const;
 const Forecast = {
-  task: "時系列予測",
-  metric: ["MAE", "RMSE"],
+  task: "forecasting",
+  metric: ["mae", "rmse"],
   optimizer: [],
 } as const;
 
 const Models = {
   Neighbors: {
     ...Binary,
-    model: "k近傍法",
-    training: ["近傍の投票"],
+    model: "neighbors",
+    training: ["neighborVote"],
     loss: [],
     optimizer: [],
   },
   Tree: {
     ...Binary,
-    model: "決定木",
-    training: ["木の分割"],
-    loss: ["ジニ不純度"],
+    model: "tree",
+    training: ["treeSplit"],
+    loss: ["gini"],
     optimizer: [],
   },
   Logistic: {
     ...Binary,
     ...Coefficients,
-    model: "ロジスティック回帰",
-    loss: ["二値交差エントロピー"],
+    model: "logistic",
+    loss: ["binaryCrossEntropy"],
   },
   Linear: {
     ...Coefficients,
-    task: "回帰",
-    model: "線形回帰",
+    task: "regression",
+    model: "linear",
     preprocessing: Scaling,
-    loss: ["平均二乗誤差"],
-    metric: ["RMSE"],
+    loss: ["meanSquaredError"],
+    metric: ["rmse"],
   },
   KMeans: {
-    task: "クラスタリング",
-    model: "k-means",
+    task: "clustering",
+    model: "kMeans",
     preprocessing: Scaling,
-    training: ["中心の反復更新"],
-    loss: ["クラスタ内二乗和"],
+    training: ["updateCenters"],
+    loss: ["withinClusterSse"],
     optimizer: [],
-    metric: ["シルエット係数"],
+    metric: ["silhouette"],
   },
   Extractor: {
     ...ImageClassification,
-    model: "特徴抽出器＋分類層",
-    training: ["最終層だけを学習"],
+    model: "extractor",
+    training: ["lastLayer"],
   },
-  Cnn: { ...ImageClassification, model: "小型CNN", training: ["ゼロから学習"] },
+  Cnn: { ...ImageClassification, model: "cnn", training: ["fromScratch"] },
   Multiclass: {
     ...Coefficients,
-    task: "文章分類",
-    model: "多クラスロジスティック回帰",
-    preprocessing: ["文字2-gram・TF-IDF", "文字3-gram・TF-IDF"],
+    task: "textClassification",
+    model: "multiclass",
+    preprocessing: ["bigramTfIdf", "trigramTfIdf"],
     loss: Gradient.loss,
-    metric: ["マクロF1", "正解率"],
+    metric: ["macroF1", "accuracy"],
   },
   Ridge: {
     ...Forecast,
-    model: "リッジ回帰",
-    preprocessing: ["過去の値・標準化"],
+    model: "ridge",
+    preprocessing: ["standardizeLags"],
     training: Coefficients.training,
-    loss: ["二乗誤差＋L2正則化"],
+    loss: ["l2SquaredError"],
   },
   LastValue: {
     ...Forecast,
-    model: "直近値",
-    preprocessing: ["直近の観測値"],
-    training: ["基準予測"],
+    model: "lastValue",
+    preprocessing: ["lastObservation"],
+    training: ["baseline"],
     loss: [],
   },
   Whisper: {
     ...Gradient,
-    task: "文字起こし",
-    model: "Whisper",
-    preprocessing: ["16 kHz・モノラル"],
-    training: ["追加学習"],
-    metric: ["文字誤り率（CER）"],
+    task: "transcription",
+    model: "whisper",
+    preprocessing: ["mono16Khz"],
+    training: ["fineTuning"],
+    metric: ["characterErrorRate"],
   },
   Gpt: {
     ...Generation,
-    model: "小型GPT",
-    preprocessing: ["訓練文書で語彙を作成"],
-    training: ["ゼロから学習"],
+    model: "gpt",
+    preprocessing: ["buildVocabulary"],
+    training: ["fromScratch"],
   },
   Lora: {
     ...Generation,
-    model: "基盤モデル＋LoRA",
-    preprocessing: ["基盤モデルの語彙を使用"],
-    training: ["差分の追加学習"],
-    loss: ["回答と終了記号の交差エントロピー"],
+    model: "lora",
+    preprocessing: ["baseVocabulary"],
+    training: ["fineTuneAdapters"],
+    loss: ["responseCrossEntropy"],
   },
 } as const;
 
@@ -141,41 +141,41 @@ type WhenInactive<K extends Setting, T> = readonly [] extends Model[K]
 /** タスクに対して検査する手法。未検証の手法も区別する。 */
 export type LearningMethod = Readonly<{
   task: LearningTask;
-  model: Model["model"] | "未検証";
+  model: Model["model"] | "unverified";
 }>;
 
 /** 他の手法で選んだ値も含め、検査前の学習設定を表す。 */
 export type TrainingSelection = {
   readonly [K in Setting]:
     | ElementOf<Model[K]>
-    | "未検証"
-    | WhenInactive<K, "対象外">;
+    | "unverified"
+    | WhenInactive<K, "inactive">;
 };
 
 type Choice<T> =
   | Readonly<{
-      status: "変更可能";
+      status: "editable";
       values: TwoOrMoreArray<T>;
-      reason: "複数候補";
+      reason: "multipleChoices";
     }>
   | Readonly<{
-      status: "固定";
+      status: "fixed";
       values: SingleElementArray<T>;
-      reason: "単一候補";
+      reason: "singleChoice";
     }>;
 
 type Inactive = Readonly<{
-  status: "対象外";
-  reason: "損失なし" | "勾配更新なし";
+  status: "inactive";
+  reason: "noLoss" | "noGradient";
 }>;
 type Unavailable =
-  | Readonly<{ status: "未検証"; reason: "未検証の手法" }>
-  | Readonly<{ status: "不適合"; reason: "タスク違い" }>;
+  | Readonly<{ status: "unverified"; reason: "unverifiedMethod" }>
+  | Readonly<{ status: "incompatible"; reason: "taskMismatch" }>;
 
 /** 手法の適合状況と、設定ごとの選択肢と根拠。 */
 export type MethodOptions =
   | Unavailable
-  | (Readonly<{ status: "適合" }> & {
+  | (Readonly<{ status: "compatible" }> & {
       readonly [K in Setting]:
         | Choice<ElementOf<Model[K]>>
         | WhenInactive<K, Inactive>;
@@ -193,10 +193,22 @@ export type TrainingPlan = Selected<Model>;
 /** 選択した手法や入力、個別の設定が学習に使えない原因。 */
 export type TrainingError =
   | Unavailable
-  | Readonly<{ status: "不適合"; reason: "入力形式違い" }>
-  | Readonly<{ status: "不適合"; reason: "列の不備"; gaps: readonly TaskGap[] }>
-  | Readonly<{ status: "不適合"; reason: "候補外"; setting: Setting }>
-  | Readonly<{ status: "未検証"; reason: "未検証の設定"; setting: Setting }>;
+  | Readonly<{ status: "incompatible"; reason: "sourceMismatch" }>
+  | Readonly<{
+      status: "incompatible";
+      reason: "invalidColumns";
+      gaps: readonly TaskGap[];
+    }>
+  | Readonly<{
+      status: "incompatible";
+      reason: "unsupportedChoice";
+      setting: Setting;
+    }>
+  | Readonly<{
+      status: "unverified";
+      reason: "unverifiedSetting";
+      setting: Setting;
+    }>;
 
 /**
  * 選択肢が一つしかない設定を識別する。
@@ -216,9 +228,9 @@ function isFixed<T>(
  */
 function choice<T>(values: Choice<T>["values"]): Choice<T> {
   if (isFixed(values)) {
-    return { status: "固定", values, reason: "単一候補" };
+    return { status: "fixed", values, reason: "singleChoice" };
   }
-  return { status: "変更可能", values, reason: "複数候補" };
+  return { status: "editable", values, reason: "multipleChoices" };
 }
 
 const Settings = [
@@ -240,23 +252,23 @@ export const LearningMethod = {
       Object.values(Models).find((model) => model.model === method.model),
     );
     if (!Option.isSome(found)) {
-      return { status: "未検証", reason: "未検証の手法" };
+      return { status: "unverified", reason: "unverifiedMethod" };
     }
     const model = found.value;
     if (model.task !== method.task) {
-      return { status: "不適合", reason: "タスク違い" };
+      return { status: "incompatible", reason: "taskMismatch" };
     }
     return {
-      status: "適合",
+      status: "compatible",
       preprocessing: choice(model.preprocessing),
       training: choice(model.training),
       loss:
         model.loss.length === 0
-          ? { status: "対象外", reason: "損失なし" }
+          ? { status: "inactive", reason: "noLoss" }
           : choice(model.loss),
       optimizer:
         model.optimizer.length === 0
-          ? { status: "対象外", reason: "勾配更新なし" }
+          ? { status: "inactive", reason: "noGradient" }
           : choice(model.optimizer),
       metric: choice(model.metric),
     };
@@ -274,7 +286,7 @@ export const LearningMethod = {
     selection: TrainingSelection,
   ): Result<TrainingPlan, TrainingError> {
     const options = LearningMethod.collectOptions(method);
-    if (options.status !== "適合") {
+    if (options.status !== "compatible") {
       return Result.err(options);
     }
     const candidate = Option.fromNullable(
@@ -283,17 +295,21 @@ export const LearningMethod = {
       ),
     );
     if (!Option.isSome(candidate)) {
-      return Result.err({ status: "不適合", reason: "入力形式違い" });
+      return Result.err({ status: "incompatible", reason: "sourceMismatch" });
     }
     const { gaps } = candidate.value;
     if (gaps.length > 0) {
-      return Result.err({ status: "不適合", reason: "列の不備", gaps });
+      return Result.err({
+        status: "incompatible",
+        reason: "invalidColumns",
+        gaps,
+      });
     }
 
     const mismatch = Option.fromNullable(
       Settings.find((setting) => {
         const option = options[setting];
-        if (option.status === "対象外") {
+        if (option.status === "inactive") {
           return false;
         }
         return !option.values.some((value) => value === selection[setting]);
@@ -301,14 +317,18 @@ export const LearningMethod = {
     );
     if (Option.isSome(mismatch)) {
       const setting = mismatch.value;
-      if (selection[setting] === "未検証") {
+      if (selection[setting] === "unverified") {
         return Result.err({
-          status: "未検証",
-          reason: "未検証の設定",
+          status: "unverified",
+          reason: "unverifiedSetting",
           setting,
         });
       }
-      return Result.err({ status: "不適合", reason: "候補外", setting });
+      return Result.err({
+        status: "incompatible",
+        reason: "unsupportedChoice",
+        setting,
+      });
     }
 
     return Result.ok({
@@ -317,8 +337,8 @@ export const LearningMethod = {
       preprocessing: selection.preprocessing,
       training: selection.training,
       metric: selection.metric,
-      ...(options.loss.status === "対象外" ? {} : { loss: selection.loss }),
-      ...(options.optimizer.status === "対象外"
+      ...(options.loss.status === "inactive" ? {} : { loss: selection.loss }),
+      ...(options.optimizer.status === "inactive"
         ? {}
         : { optimizer: selection.optimizer }),
     } as TrainingPlan);

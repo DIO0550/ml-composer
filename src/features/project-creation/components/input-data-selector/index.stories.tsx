@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactElement, useReducer } from "react";
+import { LearningSourceLabels } from "../../presentation/learning-labels";
 import { type InputDataKind, InputDataKinds, InputDataSelector } from "./index";
 
 const meta = {
@@ -30,7 +31,8 @@ function SelectionExample(): ReactElement {
           font: "13px/1.6 system-ui, sans-serif",
         }}
       >
-        変更通知　{count}件{count > 0 ? `　直近の入力　${selected}` : ""}
+        変更通知　{count}件
+        {count > 0 ? `　直近の入力　${LearningSourceLabels[selected]}` : ""}
       </output>
     </div>
   );

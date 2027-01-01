@@ -1,18 +1,12 @@
 import { type ReactElement, useId } from "react";
-import type { ValueOf } from "@/types/ValueOf";
+import {
+  type LearningSource as InputDataKind,
+  LearningSources as InputDataKinds,
+} from "../../domains/learning-input";
+import { LearningSourceLabels } from "../../presentation/learning-labels";
 import "./input-data-selector.css";
 
-/** プロジェクトの入力データの種類。 */
-export const InputDataKinds = {
-  Tabular: "表データ",
-  Image: "画像",
-  Text: "文章",
-  TimeSeries: "時系列",
-  Audio: "音声",
-} as const;
-
-/** 選択値と変更通知に共通の入力データの種類。 */
-export type InputDataKind = ValueOf<typeof InputDataKinds>;
+export { type InputDataKind, InputDataKinds };
 
 // Object.values(InputDataKinds) では Storybook が追加するメタデータまで候補に混ざる。
 const InputTiles = [
@@ -62,7 +56,7 @@ export function InputDataSelector({ selected, onChange }: Props): ReactElement {
         {InputTiles.map(({ kind, iconPath, description }) => (
           <label key={kind}>
             <input
-              aria-label={kind}
+              aria-label={LearningSourceLabels[kind]}
               aria-describedby={`${name}-${kind}`}
               type="radio"
               name={name}
@@ -81,7 +75,7 @@ export function InputDataSelector({ selected, onChange }: Props): ReactElement {
             >
               <path d={iconPath} />
             </svg>
-            <strong>{kind}</strong>
+            <strong>{LearningSourceLabels[kind]}</strong>
             <span id={`${name}-${kind}`}>{description}</span>
           </label>
         ))}
