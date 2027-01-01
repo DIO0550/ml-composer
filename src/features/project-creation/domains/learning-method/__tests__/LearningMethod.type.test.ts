@@ -53,3 +53,15 @@ test("k-meansの学習条件はクラスタ内二乗和を持ち最適化を含�
   expectTypeOf<KMeans["loss"]>().toEqualTypeOf<"クラスタ内二乗和">();
   expectTypeOf<"optimizer">().not.toExtend<keyof KMeans>();
 });
+
+test("勾配更新のない手法には最適化を指定できる学習条件が存在しない", () => {
+  type WithoutGradient =
+    | "k-means"
+    | "k近傍法"
+    | "決定木"
+    | "直近値"
+    | "リッジ回帰";
+  expectTypeOf<
+    Extract<TrainingPlan, { model: WithoutGradient; optimizer: unknown }>
+  >().toBeNever();
+});
