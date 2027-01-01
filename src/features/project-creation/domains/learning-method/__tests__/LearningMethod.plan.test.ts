@@ -2,29 +2,29 @@ import { expect, test } from "vitest";
 import { Result } from "@/utils/result";
 import { LearningMethod, type TrainingSelection } from "../index";
 
-const Features = { 気温: { role: "特徴量", kind: "数値" } } as const;
+const Features = { 気温: { role: "feature", kind: "numeric" } } as const;
 const Table = {
-  source: "表データ",
-  columns: { ...Features, 降雨: { role: "正解", kind: "二値ラベル" } },
+  source: "tabular",
+  columns: { ...Features, 降雨: { role: "target", kind: "binaryLabel" } },
 } as const;
-const Logistic = { task: "2クラス分類", model: "ロジスティック回帰" } as const;
+const Logistic = { task: "binaryClassification", model: "logistic" } as const;
 const Binary = {
-  preprocessing: "最小最大変換",
-  training: "係数を学習",
-  loss: "二値交差エントロピー",
-  optimizer: "勾配降下法",
-  metric: "F1",
+  preprocessing: "minMax",
+  training: "fitCoefficients",
+  loss: "binaryCrossEntropy",
+  optimizer: "gradientDescent",
+  metric: "f1",
 } as const;
 
 test("近傍法では以前の損失と最適化を学習条件から除く", () => {
-  const method = { task: "2クラス分類", model: "k近傍法" } as const;
-  const selection = { ...Binary, training: "近傍の投票" } as const;
+  const method = { task: "binaryClassification", model: "neighbors" } as const;
+  const selection = { ...Binary, training: "neighborVote" } as const;
   expect(LearningMethod.toTrainingPlan(method, Table, selection)).toStrictEqual(
     Result.ok({
       ...method,
-      preprocessing: "最小最大変換",
-      training: "近傍の投票",
-      metric: "F1",
+      preprocessing: "minMax",
+      training: "neighborVote",
+      metric: "f1",
     }),
   );
 });
@@ -36,22 +36,22 @@ test("ロジスティック回帰では勾配降下法を学習条件に残す",
 });
 
 test("画像分類で選んだAdamと対象クラスの再現率を使う", () => {
-  const method = { task: "画像分類", model: "特徴抽出器＋分類層" } as const;
+  const method = { task: "imageClassification", model: "extractor" } as const;
   const selection = {
-    preprocessing: "拡縮・余白・正規化",
-    training: "最終層だけを学習",
-    loss: "交差エントロピー",
-    optimizer: "Adam",
-    metric: "対象クラスの再現率",
+    preprocessing: "resizePadNormalize",
+    training: "lastLayer",
+    loss: "crossEntropy",
+    optimizer: "adam",
+    metric: "targetRecall",
   } as const;
   expect(
     LearningMethod.toTrainingPlan(
       method,
       {
-        source: "画像",
+        source: "image",
         columns: {
-          写真: { role: "画像パス", kind: "画像パス" },
-          花: { role: "正解", kind: "多クラスラベル" },
+          写真: { role: "imagePath", kind: "imagePath" },
+          花: { role: "target", kind: "multiclassLabel" },
         },
       },
       selection,
@@ -60,47 +60,46 @@ test("画像分類で選んだAdamと対象クラスの再現率を使う", () =
 });
 
 test.for([
-  ["小型GPT", "訓練文書で語彙を作成", "ゼロから学習", "交差エントロピー"],
-  [
-    "基盤モデル＋LoRA",
-    "基盤モデルの語彙を使用",
-    "差分の追加学習",
-    "回答と終了記号の交差エントロピー",
-  ],
+  ["gpt", "buildVocabulary", "fromScratch", "crossEntropy"],
+  ["lora", "baseVocabulary", "fineTuneAdapters", "responseCrossEntropy"],
 ] as const)("%sの学習方法に合う語彙と損失を使う", ([
   model,
   preprocessing,
   training,
   loss,
 ]) => {
-  const method = { task: "文章生成", model } as const;
+  const method = { task: "textGeneration", model } as const;
   const selection = {
     preprocessing,
     training,
     loss,
-    optimizer: "SGD",
-    metric: "Perplexity",
+    optimizer: "sgd",
+    metric: "perplexity",
   } as const;
   expect(
     LearningMethod.toTrainingPlan(
       method,
-      { source: "文章", columns: { 原稿: { role: "本文", kind: "文字列" } } },
+      { source: "text", columns: { 原稿: { role: "body", kind: "text" } } },
       selection,
     ),
   ).toEqual(Result.ok({ ...method, ...selection }));
 });
 
 test.each([
-  ["metric", "RMSE"],
-  ["preprocessing", "基盤モデルの語彙を使用"],
-  ["training", "近傍の投票"],
-  ["loss", "平均二乗誤差"],
-  ["optimizer", "Adam"],
-  ["optimizer", "対象外"],
+  ["metric", "rmse"],
+  ["preprocessing", "baseVocabulary"],
+  ["training", "neighborVote"],
+  ["loss", "meanSquaredError"],
+  ["optimizer", "adam"],
+  ["optimizer", "inactive"],
 ] as const)("二値分類の%sに候補外の%sを指定すると実行できない", (setting, value) => {
   const selection: TrainingSelection = { ...Binary, [setting]: value };
   expect(LearningMethod.toTrainingPlan(Logistic, Table, selection)).toEqual(
-    Result.err({ status: "不適合", reason: "候補外", setting }),
+    Result.err({
+      status: "incompatible",
+      reason: "unsupportedChoice",
+      setting,
+    }),
   );
 });
 
@@ -108,12 +107,12 @@ test("未検証の前処理では既知の手法でも実行できない", () =>
   expect(
     LearningMethod.toTrainingPlan(Logistic, Table, {
       ...Binary,
-      preprocessing: "未検証",
+      preprocessing: "unverified",
     }),
   ).toEqual(
     Result.err({
-      status: "未検証",
-      reason: "未検証の設定",
+      status: "unverified",
+      reason: "unverifiedSetting",
       setting: "preprocessing",
     }),
   );
@@ -122,62 +121,62 @@ test("未検証の前処理では既知の手法でも実行できない", () =>
 test("未検証の手法では実行できない", () => {
   expect(
     LearningMethod.toTrainingPlan(
-      { ...Logistic, model: "未検証" },
+      { ...Logistic, model: "unverified" },
       Table,
       Binary,
     ),
-  ).toEqual(Result.err({ status: "未検証", reason: "未検証の手法" }));
+  ).toEqual(Result.err({ status: "unverified", reason: "unverifiedMethod" }));
 });
 
 test("分類に回帰専用の手法を使うと実行できない", () => {
   expect(
     LearningMethod.toTrainingPlan(
-      { ...Logistic, model: "線形回帰" },
+      { ...Logistic, model: "linear" },
       Table,
       Binary,
     ),
-  ).toEqual(Result.err({ status: "不適合", reason: "タスク違い" }));
+  ).toEqual(Result.err({ status: "incompatible", reason: "taskMismatch" }));
 });
 
 test("入力形式に分類タスクがなければ実行できない", () => {
   expect(
     LearningMethod.toTrainingPlan(
       Logistic,
-      { source: "音声", columns: {} },
+      { source: "audio", columns: {} },
       Binary,
     ),
-  ).toEqual(Result.err({ status: "不適合", reason: "入力形式違い" }));
+  ).toEqual(Result.err({ status: "incompatible", reason: "sourceMismatch" }));
 });
 
 test("二値の正解列がない表では不足した役割が分かる", () => {
   expect(
     LearningMethod.toTrainingPlan(
       Logistic,
-      { source: "表データ", columns: Features },
+      { source: "tabular", columns: Features },
       Binary,
     ),
   ).toEqual(
     Result.err({
-      status: "不適合",
-      reason: "列の不備",
-      gaps: [{ reason: "不足", role: "正解", expected: "二値ラベル" }],
+      status: "incompatible",
+      reason: "invalidColumns",
+      gaps: [{ reason: "missing", role: "target", expected: "binaryLabel" }],
     }),
   );
 });
 
 test("正解列のない表のk-meansではクラスタ内二乗和を残し以前の最適化だけを除く", () => {
-  const method = { task: "クラスタリング", model: "k-means" } as const;
+  const method = { task: "clustering", model: "kMeans" } as const;
   const settings = {
-    preprocessing: "標準化",
-    training: "中心の反復更新",
-    loss: "クラスタ内二乗和",
-    metric: "シルエット係数",
+    preprocessing: "standardize",
+    training: "updateCenters",
+    loss: "withinClusterSse",
+    metric: "silhouette",
   } as const;
   expect(
     LearningMethod.toTrainingPlan(
       method,
-      { source: "表データ", columns: Features },
-      { ...settings, optimizer: "勾配降下法" },
+      { source: "tabular", columns: Features },
+      { ...settings, optimizer: "gradientDescent" },
     ),
   ).toStrictEqual(Result.ok({ ...method, ...settings }));
 });
