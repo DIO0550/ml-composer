@@ -1,0 +1,27 @@
+{
+  "reportVersion": "6e9998d8c9e10c2229c62b306d8d5403dd054337600abcc90262bdcad5c83671",
+  "pr": 401,
+  "runId": "53066137949",
+  "runAttempt": "1",
+  "maxDiffRatio": 0.002,
+  "changed": 0,
+  "new": 0,
+  "deleted": 0,
+  "passed": 1,
+  "failed": 0,
+  "results": [
+    {
+      "story": "features-project-creation-inputdataselector--interactive",
+      "id": "features-project-creation-inputdataselector--interactive",
+      "title": "features/project-creation/InputDataSelector",
+      "name": "入力データの種類を選ぶ",
+      "status": "passed",
+      "reason": "match",
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "hasExpected": true,
+      "hasActual": true,
+      "hasDiff": false
+    }
+  ]
+}
