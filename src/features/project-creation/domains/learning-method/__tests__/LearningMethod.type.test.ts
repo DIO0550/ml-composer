@@ -28,3 +28,28 @@ test("近傍法の学習条件には分類指標だけが入り損失と最適�
     "task" | "model" | "preprocessing" | "training" | "metric"
   >();
 });
+
+test("固定の主指標は候補を一つだけ持つ", () => {
+  type Metric = Extract<MethodOptions, { status: "適合" }>["metric"];
+  type Fixed = Extract<Metric, { status: "固定" }>;
+  expectTypeOf<Fixed["values"]["length"]>().toEqualTypeOf<1>();
+  expectTypeOf<readonly ["RMSE"]>().toExtend<Fixed["values"]>();
+  expectTypeOf<readonly ["Adam"]>().not.toExtend<Fixed["values"]>();
+});
+
+test("損失と最適化だけが対象外になり得る", () => {
+  type Options = Extract<MethodOptions, { status: "適合" }>;
+  type RequiredSetting = "preprocessing" | "training" | "metric";
+  expectTypeOf<"対象外">().toExtend<TrainingSelection["loss"]>();
+  expectTypeOf<"対象外">().toExtend<TrainingSelection["optimizer"]>();
+  expectTypeOf<"対象外">().not.toExtend<TrainingSelection[RequiredSetting]>();
+  expectTypeOf<"対象外">().toExtend<Options["loss"]["status"]>();
+  expectTypeOf<"対象外">().toExtend<Options["optimizer"]["status"]>();
+  expectTypeOf<"対象外">().not.toExtend<Options[RequiredSetting]["status"]>();
+});
+
+test("k-meansの学習条件はクラスタ内二乗和を持ち最適化を含まない", () => {
+  type KMeans = Extract<TrainingPlan, { model: "k-means" }>;
+  expectTypeOf<KMeans["loss"]>().toEqualTypeOf<"クラスタ内二乗和">();
+  expectTypeOf<"optimizer">().not.toExtend<keyof KMeans>();
+});

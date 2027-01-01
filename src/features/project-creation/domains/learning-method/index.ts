@@ -1,3 +1,5 @@
+import type { ElementOf } from "@/types/ElementOf";
+import type { SingleElementArray } from "@/types/SingleElementArray";
 import type { TwoOrMoreArray } from "@/types/TwoOrMoreArray";
 import type { ValueOf } from "@/types/ValueOf";
 import { Option } from "@/utils/option";
@@ -131,6 +133,11 @@ const Models = {
 type Model = ValueOf<typeof Models>;
 type Setting = Exclude<keyof Model, "task" | "model">;
 
+/** 候補が空になる手法がある項目にだけ、対象外を表す型を加える。 */
+type WhenInactive<K extends Setting, T> = readonly [] extends Model[K]
+  ? T
+  : never;
+
 /** タスクに対して検査する手法。未検証の手法も区別する。 */
 export type LearningMethod = Readonly<{
   task: LearningTask;
@@ -140,9 +147,9 @@ export type LearningMethod = Readonly<{
 /** 他の手法で選んだ値も含め、検査前の学習設定を表す。 */
 export type TrainingSelection = {
   readonly [K in Setting]:
-    | Model[K][number]
+    | ElementOf<Model[K]>
     | "未検証"
-    | (K extends "loss" | "optimizer" ? "対象外" : never);
+    | WhenInactive<K, "対象外">;
 };
 
 type Choice<T> =
@@ -151,7 +158,11 @@ type Choice<T> =
       values: TwoOrMoreArray<T>;
       reason: "複数候補";
     }>
-  | Readonly<{ status: "固定"; values: readonly [T]; reason: "単一候補" }>;
+  | Readonly<{
+      status: "固定";
+      values: SingleElementArray<T>;
+      reason: "単一候補";
+    }>;
 
 type Inactive = Readonly<{
   status: "対象外";
@@ -166,8 +177,8 @@ export type MethodOptions =
   | Unavailable
   | (Readonly<{ status: "適合" }> & {
       readonly [K in Setting]:
-        | Choice<Model[K][number]>
-        | (K extends "loss" | "optimizer" ? Inactive : never);
+        | Choice<ElementOf<Model[K]>>
+        | WhenInactive<K, Inactive>;
     });
 
 type Selected<M extends Model> = {
@@ -177,9 +188,7 @@ type Selected<M extends Model> = {
 };
 
 /** 手法に適合した値のみを持つ学習条件。 */
-export type TrainingPlan = ValueOf<{
-  [K in keyof typeof Models]: Selected<(typeof Models)[K]>;
-}>;
+export type TrainingPlan = Selected<Model>;
 
 /** 選択した手法や入力、個別の設定が学習に使えない原因。 */
 export type TrainingError =
@@ -195,8 +204,8 @@ export type TrainingError =
  * @returns 候補が一つなら true
  */
 function isFixed<T>(
-  values: readonly [T] | TwoOrMoreArray<T>,
-): values is readonly [T] {
+  values: Choice<T>["values"],
+): values is SingleElementArray<T> {
   return values.length === 1;
 }
 
@@ -205,7 +214,7 @@ function isFixed<T>(
  * @param values 手法に適合する候補
  * @returns 固定値または変更可能な候補
  */
-function choice<T>(values: readonly [T] | TwoOrMoreArray<T>): Choice<T> {
+function choice<T>(values: Choice<T>["values"]): Choice<T> {
   if (isFixed(values)) {
     return { status: "固定", values, reason: "単一候補" };
   }
