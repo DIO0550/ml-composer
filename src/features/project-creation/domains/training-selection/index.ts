@@ -1,7 +1,8 @@
 import type { ElementOf } from "@/types/ElementOf";
-import type { SingleElementArray } from "@/types/SingleElementArray";
+import type { SelectionOf } from "@/types/SelectionOf";
 import type { TwoOrMoreArray } from "@/types/TwoOrMoreArray";
 import type { ValueOf } from "@/types/ValueOf";
+import { Choice } from "@/utils/choice";
 import { Option } from "@/utils/option";
 import { Result } from "@/utils/result";
 
@@ -143,18 +144,6 @@ export type TrainingSelection = {
     | WhenInactive<K, "inactive">;
 };
 
-type Choice<T> =
-  | Readonly<{
-      status: "editable";
-      values: TwoOrMoreArray<T>;
-      reason: "multipleChoices";
-    }>
-  | Readonly<{
-      status: "fixed";
-      values: SingleElementArray<T>;
-      reason: "singleChoice";
-    }>;
-
 type Inactive = Readonly<{
   status: "inactive";
   reason: "noLoss" | "noGradient";
@@ -167,14 +156,8 @@ export type TrainingOptions = Readonly<{ status: "compatible" }> & {
     | WhenInactive<K, Inactive>;
 };
 
-type Selected<M extends Model> = {
-  readonly [K in keyof M as M[K] extends readonly []
-    ? never
-    : K]: M[K] extends readonly (infer V)[] ? V : M[K];
-};
-
 /** 手法に適合した値のみを持つ学習条件。 */
-export type TrainingPlan = Selected<Model>;
+export type TrainingPlan = SelectionOf<Model>;
 
 /** 手法の候補で選択値を確定できない原因。 */
 export type SelectionError =
@@ -188,29 +171,6 @@ export type SelectionError =
       reason: "unverifiedSetting";
       setting: Setting;
     }>;
-
-/**
- * 選択肢が一つしかない設定を識別する。
- * @param values 手法に適合する候補
- * @returns 候補が一つなら true
- */
-function isFixed<T>(
-  values: Choice<T>["values"],
-): values is SingleElementArray<T> {
-  return values.length === 1;
-}
-
-/**
- * 候補の数から選択の余地を判定する。
- * @param values 手法に適合する候補
- * @returns 固定値または変更可能な候補
- */
-function choice<T>(values: Choice<T>["values"]): Choice<T> {
-  if (isFixed(values)) {
-    return { status: "fixed", values, reason: "singleChoice" };
-  }
-  return { status: "editable", values, reason: "multipleChoices" };
-}
 
 const Settings = [
   "preprocessing",
@@ -258,17 +218,17 @@ export const TrainingSelection = {
   collectOptions(model: Model): TrainingOptions {
     return {
       status: "compatible",
-      preprocessing: choice(model.preprocessing),
-      training: choice(model.training),
+      preprocessing: Choice.create(model.preprocessing),
+      training: Choice.create(model.training),
       loss:
         model.loss.length === 0
           ? { status: "inactive", reason: "noLoss" }
-          : choice(model.loss),
+          : Choice.create(model.loss),
       optimizer:
         model.optimizer.length === 0
           ? { status: "inactive", reason: "noGradient" }
-          : choice(model.optimizer),
-      metric: choice(model.metric),
+          : Choice.create(model.optimizer),
+      metric: Choice.create(model.metric),
     };
   },
   /**
